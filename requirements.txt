@@ -1,4 +1,4 @@
-bottle>=0.13
+bottle>=0.13.5
 peewee>=3.17
 Jinja2>=3.0
 qrcode>=7.4
