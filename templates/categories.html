@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}カテゴリ{% endblock %}
+{% macro fields(c=None) -%}
+<div class="row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label">名称</label><input class="form-control form-control-sm" name="name" value="{{ c.name if c }}" maxlength="50" required></div>
+  <div class="col-6 col-md-2"><label class="form-label">保管日数</label><input class="form-control form-control-sm num" type="number" name="retention_days" min="1" value="{{ c.retention_days if c and c.retention_days is not none }}" placeholder="標準 {{ config.default_retention_days }}"></div>
+  <div class="col-6 col-md-1"><label class="form-label">並び順</label><input class="form-control form-control-sm num" type="number" name="sort_order" value="{{ c.sort_order if c else 0 }}"></div>
+  <div class="col-md-4 small">
+    <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="is_valuable" value="1" id="v{{ c.id if c else 'n' }}" {% if c and c.is_valuable %}checked{% endif %}><label class="form-check-label" for="v{{ c.id if c else 'n' }}">貴重品</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="police_required" value="1" id="p{{ c.id if c else 'n' }}" {% if not c or c.police_required %}checked{% endif %}><label class="form-check-label" for="p{{ c.id if c else 'n' }}">警察提出期限</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="is_public" value="1" id="u{{ c.id if c else 'n' }}" {% if not c or c.is_public %}checked{% endif %}><label class="form-check-label" for="u{{ c.id if c else 'n' }}">公開ページ</label></div>
+  </div>
+  <div class="col-md-2 text-end">{{ caller() }}</div>
+</div>
+{%- endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>カテゴリ</h1><p class="lead-sub">保管日数を空欄にすると標準の保管期間（{{ config.default_retention_days }}日）になります。使わなくなったカテゴリは「無効」にしてください（過去データは残ります）。</p></div></div>
+<section class="panel mb-3">
+  <div class="panel-head"><h2>追加</h2></div>
+  <form class="panel-body" method="post" action="{{ url('/settings/categories') }}">{{ m.csrf() }}<input type="hidden" name="action" value="add">
+    {% call fields() %}<button class="btn btn-sm btn-primary" type="submit">追加</button>{% endcall %}
+  </form>
+</section>
+<section class="panel">
+  {% for c in categories %}
+  <div class="panel-body border-top {{ 'opacity-50' if not c.is_active }}">
+    <form method="post" action="{{ url('/settings/categories') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ c.id }}">
+      {% call fields(c) %}
+        <button class="btn btn-sm btn-outline-primary" type="submit" name="action" value="update">保存</button>
+        <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="toggle" formnovalidate>{{ '無効にする' if c.is_active else '有効にする' }}</button>
+      {% endcall %}
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

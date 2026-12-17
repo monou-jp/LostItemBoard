@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}ユーザー{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>ユーザー</h1><p class="lead-sub">管理者: すべての操作と設定 ／ 承認者: 廃棄・警察提出の承認、処理済みの取消 ／ 職員: 登録・返却・申請</p></div></div>
+<section class="panel mb-3">
+  <div class="panel-head"><h2>ユーザーを追加</h2></div>
+  <form class="panel-body" method="post" action="{{ url('/settings/users') }}">
+    {{ m.csrf() }}<input type="hidden" name="action" value="add">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3"><label class="form-label" for="nu">ユーザー名</label><input class="form-control" id="nu" name="username" maxlength="50" autocomplete="off" required></div>
+      <div class="col-md-3"><label class="form-label" for="nd">表示名</label><input class="form-control" id="nd" name="display_name" maxlength="50" placeholder="例: 受付 佐藤"></div>
+      <div class="col-md-2"><label class="form-label" for="nr">権限</label><select class="form-select" id="nr" name="role">{% for k, v in C.ROLES.items() %}<option value="{{ k }}" {% if k == 'staff' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label" for="np">初期パスワード（8文字以上）</label><input class="form-control" id="np" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+      <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">追加</button></div>
+    </div>
+  </form>
+</section>
+<div class="items-table">
+  <table class="table mb-0 align-middle">
+    <thead><tr><th>ユーザー名</th><th>表示名・権限</th><th>最終ログイン</th><th>パスワード再設定</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr class="{{ 'opacity-50' if not u.is_active }}">
+      <td class="num">{{ u.username }}{% if u.id == current_user.id %} <span class="chip">自分</span>{% endif %}{% if not u.is_active %} <span class="chip">無効</span>{% endif %}</td>
+      <td>
+        <form class="d-flex gap-1" method="post" action="{{ url('/settings/users') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ u.id }}"><input type="hidden" name="action" value="update">
+          <input class="form-control form-control-sm" name="display_name" value="{{ u.display_name }}" maxlength="50" aria-label="表示名" style="max-width:10rem">
+          <select class="form-select form-select-sm" name="role" aria-label="権限" style="max-width:7rem">{% for k, v in C.ROLES.items() %}<option value="{{ k }}" {% if u.role == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+          <button class="btn btn-sm btn-outline-primary" type="submit">保存</button>
+        </form>
+      </td>
+      <td class="small num">{{ u.last_login_at|dt if u.last_login_at else '—' }}</td>
+      <td>
+        <form class="d-flex gap-1" method="post" action="{{ url('/settings/users') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ u.id }}"><input type="hidden" name="action" value="password">
+          <input class="form-control form-control-sm" name="password" type="password" minlength="8" placeholder="新しいパスワード" autocomplete="new-password" required style="max-width:11rem" aria-label="新しいパスワード">
+          <button class="btn btn-sm btn-outline-secondary" type="submit">再設定</button>
+        </form>
+      </td>
+      <td class="text-end">
+        {% if u.id != current_user.id %}
+        <form method="post" action="{{ url('/settings/users') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ u.id }}"><input type="hidden" name="action" value="toggle">
+          <button class="btn btn-sm btn-link {{ 'text-danger' if u.is_active }}" type="submit">{{ '無効にする' if u.is_active else '有効にする' }}</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small text-secondary mt-2">退職などで使わなくなったユーザーは「無効」にしてください。操作ログの記録は残ります。</p>
+{% endblock %}

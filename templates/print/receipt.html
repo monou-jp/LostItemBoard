@@ -1,0 +1,38 @@
+{% extends "print/base.html" %}
+{% block title %}受領書 {{ item.control_no }}{% endblock %}
+{% block style %}
+@page { size: A4; margin: 14mm; }
+.r-head { text-align: center; margin: 4mm 0 8mm; }
+.r-head h1 { font-size: 20pt; letter-spacing: .4em; margin: 0; }
+.to { font-size: 12pt; margin-bottom: 6mm; }
+.fill td { height: 13mm; }
+.copy { border-top: 1px dashed #888; margin-top: 10mm; padding-top: 6mm; }
+{% endblock %}
+{% block content %}
+<div class="sheet">
+  <div class="r-head"><h1>受領書</h1></div>
+  <div class="to">{{ config.facility_name or '' }}　御中</div>
+  <p>下記の物品を確かに受け取りました。</p>
+  <table class="grid">
+    <tr><th style="width:34mm">管理番号</th><td class="num">{{ item.control_no }}</td></tr>
+    <tr><th>品名</th><td>{{ item.title }}（{{ item.category.name }}）</td></tr>
+    <tr><th>特徴</th><td style="white-space:pre-wrap">{{ item.description or '' }}</td></tr>
+    {% if item.cash_amount is not none %}<tr><th>現金</th><td class="num">{{ item.cash_amount|yen }}</td></tr>{% endif %}
+    <tr><th>発見日・場所</th><td>{{ item.found_on|date_w }}　{{ item.found_location.name }}</td></tr>
+    <tr><th>受取日時</th><td>{{ item.returned_at|dt('%Y年%m月%d日 %H:%M') if item.returned_at else '　　　年　　月　　日　　：' }}</td></tr>
+  </table>
+  <table class="grid fill" style="margin-top:6mm">
+    <tr><th style="width:34mm">受取人 氏名</th><td></td></tr>
+    <tr><th>住所</th><td></td></tr>
+    <tr><th>電話番号</th><td></td></tr>
+    <tr><th>本人確認</th><td>{{ item.return_verification or '' }}</td></tr>
+    <tr><th>署名</th><td></td></tr>
+  </table>
+  <div class="copy">
+    <table class="grid">
+      <tr><th style="width:34mm">施設記入欄</th><td>対応者: {{ item.returned_by.name if item.returned_by else '' }}　　確認者: <span class="sign"></span></td></tr>
+    </table>
+    <p class="small muted">この受領書は施設で保管してください。記入された個人情報は、落とし物の返還確認以外には使用しません。</p>
+  </div>
+</div>
+{% endblock %}

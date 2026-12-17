@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}操作ログ{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>操作ログ</h1><p class="lead-sub">誰が・いつ・何をしたかの記録です（{{ pager.total }}件）。</p></div>
+  <a class="btn btn-outline-secondary" href="{{ url('/audit/export.csv', **params) }}"><i class="bi bi-download me-1"></i>CSV</a></div>
+<form class="filters" method="get" action="{{ url('/audit') }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2"><label class="form-label" for="a1">実行者</label><select class="form-select" id="a1" name="actor"><option value="">すべて</option>{% for u in users %}<option value="{{ u.id }}" {% if params.actor == u.id|string %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="a2">操作</label><select class="form-select" id="a2" name="action"><option value="">すべて</option>{% for k, v in C.AUDIT_ACTIONS.items() %}<option value="{{ k }}" {% if params.action == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="a3">開始日</label><input class="form-control" type="date" id="a3" name="date_from" value="{{ params.date_from }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="a4">終了日</label><input class="form-control" type="date" id="a4" name="date_to" value="{{ params.date_to }}"></div>
+    <div class="col-8 col-md-3"><label class="form-label" for="a5">概要に含む語</label><input class="form-control" id="a5" name="q" value="{{ params.q }}"></div>
+    <div class="col-4 col-md-1"><button class="btn btn-secondary w-100" type="submit">検索</button></div>
+  </div>
+</form>
+<div class="items-table">
+  <table class="table table-sm mb-0">
+    <thead><tr><th>日時</th><th>実行者</th><th>操作</th><th>概要</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for log in logs %}
+    <tr>
+      <td class="num small text-nowrap">{{ log.created_at|dt('%Y/%m/%d %H:%M:%S') }}</td>
+      <td class="small">{{ log.actor.name if log.actor else '—' }}</td>
+      <td class="small text-nowrap">{{ C.AUDIT_ACTIONS.get(log.action, log.action) }}</td>
+      <td class="small">{% if log.target_type == 'LostItem' and log.target_id and log.target_id.isdigit() %}<a href="{{ url('/items/' ~ log.target_id) }}">{{ log.summary or ('#' ~ log.target_id) }}</a>{% elif log.target_type == 'Inquiry' and log.target_id %}<a href="{{ url('/inquiries/' ~ log.target_id) }}">{{ log.summary or '' }}</a>{% else %}{{ log.summary or '' }}{% endif %}</td>
+      <td class="small num text-secondary">{{ log.ip_addr or '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="empty text-center">記録はありません。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ m.pager(pager, '/audit', params) }}
+{% endblock %}

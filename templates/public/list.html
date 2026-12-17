@@ -1,0 +1,31 @@
+{% extends "public/base.html" %}
+{% block title %}落とし物のご案内{% endblock %}
+{% block content %}
+<p>{{ config.public_intro }}</p>
+<div class="d-flex flex-wrap gap-2 align-items-end justify-content-between mb-3">
+  <form class="d-flex flex-wrap gap-2 align-items-end" method="get" action="{{ url('/public') }}">
+    <div><label class="form-label" for="pc">種類</label>
+      <select class="form-select" id="pc" name="category"><option value="">すべて</option>
+        {% for c in categories %}<option value="{{ c.id }}" {% if params.category == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label class="form-label" for="pd">なくした日</label><input class="form-control" type="date" id="pd" name="date" value="{{ params.date }}" max="{{ today.isoformat() }}"></div>
+    <button class="btn btn-secondary" type="submit">絞り込む</button>
+  </form>
+  {% if config.public_inquiry_enabled %}<a class="btn btn-primary" href="{{ url('/public/inquiry') }}"><i class="bi bi-envelope me-1"></i>落とし物を問い合わせる</a>{% endif %}
+</div>
+{% if items %}
+<div class="pub-grid">
+  {% for i in items %}
+  <article class="pub-card">
+    <span class="chip">{{ i.category.name }}</span>
+    <div class="t">{{ public_label(i) }}</div>
+    <div class="m">{{ i.found_on|date_w }}{% if config.public_show_location %}<br>{{ i.found_location.name }}{% endif %}</div>
+    <div class="m mt-1">受付番号 <span class="num">{{ i.control_no }}</span></div>
+  </article>
+  {% endfor %}
+</div>
+{{ m.pager(pager, '/public', params) }}
+{% else %}
+<div class="panel"><div class="empty">条件に合う落とし物は掲載されていません。窓口またはお問い合わせフォームからご相談ください。</div></div>
+{% endif %}
+<p class="small text-secondary mt-4">お受け取りの際は、本人確認書類をお持ちください。品物の特徴（色・中身など）をお伺いして確認します。発見から{{ config.police_deadline_days }}日ほどで警察署へお届けする場合があります。</p>
+{% endblock %}

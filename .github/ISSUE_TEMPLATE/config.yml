@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 脆弱性の報告（非公開）
+    url: https://github.com/monou-jp/LostItemBoard/security/advisories/new
+    about: セキュリティ上の問題は公開の Issue ではなく、こちらから非公開で報告してください。
+  - name: 導入支援・カスタマイズ・商用ライセンスのご相談
+    url: https://monou.jp/
+    about: 設置作業、項目の追加、院内システムとの連携、商用ライセンスについてはこちらへ。

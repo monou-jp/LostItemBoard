@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}集計{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>集計</h1><p class="lead-sub">直近12か月（{{ s.start|date('%Y年%m月') }}〜）の拾得日ベース。委員会・会議資料の材料にどうぞ。</p></div>
+  <button class="btn btn-outline-secondary" type="button" data-print><i class="bi bi-printer me-1"></i>印刷</button></div>
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ s.total }}</div><div class="l">拾得件数</div></div>
+  <div class="kpi"><div class="v">{{ s.returned }}</div><div class="l">持ち主へ返却</div></div>
+  <div class="kpi"><div class="v">{{ '%.0f%%'|format(s.return_rate) if s.return_rate is not none else '—' }}</div><div class="l">返却率（処理済みのうち）</div></div>
+  <div class="kpi"><div class="v">{{ '%.1f'|format(s.avg_days_to_return) if s.avg_days_to_return is not none else '—' }}</div><div class="l">返却までの平均日数</div></div>
+</div>
+<section class="panel">
+  <div class="panel-head"><h2>月別の件数と結果</h2>
+    <div class="legend"><span><i style="background:var(--st-returned)"></i>返却</span><span><i style="background:var(--st-police)"></i>警察提出</span><span><i style="background:#a8b0b8"></i>廃棄</span><span><i style="background:var(--st-stored)"></i>保管中</span></div></div>
+  <div class="panel-body">
+    {% for r in s.rows %}
+    {% set open_n = r.by_status.stored + r.by_status.police_pending + r.by_status.disposal_pending %}
+    <div class="bar-row">
+      <span class="num">{{ r.month|date('%Y/%m') }}</span>
+      <div class="bar" role="img" aria-label="{{ r.month|date('%Y年%m月') }}: {{ r.total }}件（返却{{ r.by_status.returned }}）">
+        {% for cls, n in [('b-ret', r.by_status.returned), ('b-police', r.by_status.police_submitted), ('b-disp', r.by_status.disposed), ('b-open', open_n)] %}
+        {% if n %}<span class="{{ cls }}" style="width:{{ (n * 100 / s.max_month)|round(2) }}%"></span>{% endif %}
+        {% endfor %}
+      </div>
+      <span class="num text-end">{{ r.total }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<div class="row g-3 mt-0">
+  <div class="col-md-6">
+    <section class="panel"><div class="panel-head"><h2>カテゴリ別</h2><span class="small text-secondary">件数（返却）</span></div>
+      <div class="panel-body">
+        {% for c in s.by_cat %}
+        <div class="bar-row"><span class="text-truncate">{{ c.name }}</span><div class="bar"><span class="b-one" style="width:{{ (c.n * 100 / s.max_cat)|round(2) }}%"></span></div><span class="num text-end">{{ c.n }}<span class="text-secondary">({{ c.ret or 0 }})</span></span></div>
+        {% else %}<div class="empty">データがありません。</div>{% endfor %}
+      </div></section>
+  </div>
+  <div class="col-md-6">
+    <section class="panel"><div class="panel-head"><h2>発見場所（上位10）</h2></div>
+      <div class="panel-body">
+        {% for c in s.by_loc %}
+        <div class="bar-row"><span class="text-truncate">{{ c.name }}</span><div class="bar"><span class="b-one" style="width:{{ (c.n * 100 / s.max_loc)|round(2) }}%"></span></div><span class="num text-end">{{ c.n }}</span></div>
+        {% else %}<div class="empty">データがありません。</div>{% endfor %}
+      </div></section>
+  </div>
+</div>
+{% endblock %}

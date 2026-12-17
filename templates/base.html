@@ -1,0 +1,70 @@
+{% import "macros.html" as m with context %}<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}{% endblock %}{% if self.title() %} | {% endif %}{{ (config.facility_name if config and config.facility_name) or '忘れ物・落とし物管理' }}</title>
+  <link rel="icon" href="{{ static('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ static('vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ static('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ static('css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}
+{% set nav = current_path %}
+<div class="lib-shell">
+  <aside class="lib-side" aria-label="メインメニュー">
+    <a class="lib-brand" href="{{ url('/') }}">
+      {{ m.logo() }}
+      <span class="lib-brand-name">落とし物管理<span class="lib-brand-sub">{{ config.facility_name or 'LostItemBoard' }}</span></span>
+    </a>
+    <ul class="lib-nav">
+      <li><a href="{{ url('/') }}" class="{{ 'active' if nav == '/' }}"><i class="bi bi-house" aria-hidden="true"></i>ホーム</a></li>
+      <li><a href="{{ url('/items/new') }}" class="{{ 'active' if nav == '/items/new' }}"><i class="bi bi-plus-square" aria-hidden="true"></i>拾得物を登録</a></li>
+      <li><a href="{{ url('/items') }}" class="{{ 'active' if nav.startswith('/items') and nav != '/items/new' }}"><i class="bi bi-card-list" aria-hidden="true"></i>物品一覧{% if nav_counts.pending %}<span class="count" title="承認待ち">{{ nav_counts.pending }}</span>{% endif %}</a></li>
+      <li><a href="{{ url('/inquiries') }}" class="{{ 'active' if nav.startswith('/inquiries') }}"><i class="bi bi-chat-square-text" aria-hidden="true"></i>問い合わせ{% if nav_counts.inquiries %}<span class="count" title="未対応">{{ nav_counts.inquiries }}</span>{% endif %}</a></li>
+      <li><a href="{{ url('/stats') }}" class="{{ 'active' if nav == '/stats' }}"><i class="bi bi-bar-chart" aria-hidden="true"></i>集計</a></li>
+      {% if config.public_enabled %}
+      <li><a href="{{ url('/public') }}" target="_blank" rel="noopener"><i class="bi bi-globe2" aria-hidden="true"></i>公開ページ<i class="bi bi-box-arrow-up-right ms-auto small" aria-hidden="true"></i></a></li>
+      {% endif %}
+      {% if current_user.is_admin %}
+      <li class="lib-nav-group">管理</li>
+      <li><a href="{{ url('/settings') }}" class="{{ 'active' if nav == '/settings' }}"><i class="bi bi-sliders" aria-hidden="true"></i>運用設定</a></li>
+      <li><a href="{{ url('/settings/categories') }}" class="{{ 'active' if nav == '/settings/categories' }}"><i class="bi bi-tags" aria-hidden="true"></i>カテゴリ</a></li>
+      <li><a href="{{ url('/settings/locations') }}" class="{{ 'active' if nav == '/settings/locations' }}"><i class="bi bi-geo-alt" aria-hidden="true"></i>場所</a></li>
+      <li><a href="{{ url('/settings/users') }}" class="{{ 'active' if nav == '/settings/users' }}"><i class="bi bi-people" aria-hidden="true"></i>ユーザー</a></li>
+      <li><a href="{{ url('/audit') }}" class="{{ 'active' if nav == '/audit' }}"><i class="bi bi-journal-text" aria-hidden="true"></i>操作ログ</a></li>
+      <li><a href="{{ url('/settings/maintenance') }}" class="{{ 'active' if nav == '/settings/maintenance' }}"><i class="bi bi-hdd" aria-hidden="true"></i>バックアップ</a></li>
+      {% endif %}
+    </ul>
+    <div class="lib-side-foot">
+      <div class="mb-2"><a href="{{ url('/account') }}" class="text-reset text-decoration-none"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ current_user.name }}</a><br><span>{{ C.ROLES.get(current_user.role, current_user.role) }}</span></div>
+      <form action="{{ url('/logout') }}" method="post">{{ m.csrf() }}<button class="btn btn-sm btn-outline-light w-100" type="submit">ログアウト</button></form>
+    </div>
+  </aside>
+
+  <div class="lib-main">
+    <div class="lib-topbar">
+      <button class="btn" type="button" data-toggle-side aria-label="メニューを開く"><i class="bi bi-list"></i></button>
+      <span class="ttl">{{ config.facility_name or '落とし物管理' }}</span>
+    </div>
+    {% include "_demo_bar.html" %}
+    <main class="lib-content">
+      {% if config.ui_notice_text %}<div class="lib-notice"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{{ config.ui_notice_text }}</div>{% endif %}
+      {% for cat, msg in flashes %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="閉じる"></button></div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="lib-footer">LostItemBoard v{{ VERSION }} ・ 動作モード: {{ runtime }}{% if settings.source_url %} ・ <a href="{{ settings.source_url }}" target="_blank" rel="noopener">ソースコード（AGPL-3.0）</a>{% endif %}</footer>
+  </div>
+</div>
+{% if nav != '/items/new' %}<a class="btn btn-primary fab" href="{{ url('/items/new') }}"><i class="bi bi-plus-lg me-1"></i>拾得物を登録</a>{% endif %}
+{% endblock %}
+<script src="{{ static('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ static('js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

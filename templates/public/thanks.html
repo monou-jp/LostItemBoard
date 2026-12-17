@@ -1,0 +1,9 @@
+{% extends "public/base.html" %}
+{% block title %}送信しました{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:640px"><div class="panel-body">
+  <h2 class="h4 fw-bold">お問い合わせを受け付けました</h2>
+  <p>担当者が確認し、該当する物があればご連絡します。お急ぎの場合は {{ config.public_contact_text }} までご連絡ください。</p>
+  <a class="btn btn-outline-secondary" href="{{ url('/public') }}">落とし物の一覧へ戻る</a>
+</div></div>
+{% endblock %}

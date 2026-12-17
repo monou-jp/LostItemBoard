@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+{% include "_demo_bar.html" %}
+<header class="pub-head">
+  <div class="inner d-flex align-items-center gap-3">
+    {{ m.logo(36) }}
+    <div><h1>{{ config.facility_name or '' }} 落とし物のご案内</h1><div class="small text-secondary">お問い合わせ: {{ config.public_contact_text }}</div></div>
+  </div>
+</header>
+<main class="pub-main">
+  {% block content %}{% endblock %}
+</main>
+<footer class="pub-main small text-secondary pb-4">ここに掲載していない落とし物もあります。<br>Powered by LostItemBoard{% if settings.source_url %}（<a class="text-secondary" href="{{ settings.source_url }}" target="_blank" rel="noopener">ソースコード</a>）{% endif %}</footer>
+{% endblock %}

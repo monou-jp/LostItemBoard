@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}運用設定{% endblock %}
+{% macro sw(key, label, help=None) -%}
+<input type="hidden" name="has_{{ key }}" value="1">
+<div class="form-check form-switch mb-2">
+  <input class="form-check-input" type="checkbox" role="switch" id="{{ key }}" name="{{ key }}" value="1" {% if (config|attr(key)) %}checked{% endif %}>
+  <label class="form-check-label" for="{{ key }}">{{ label }}</label>
+  {% if help %}<div class="form-text mt-0">{{ help }}</div>{% endif %}
+</div>
+{%- endmacro %}
+{% macro num(key, label, unit, help=None, cls='col-sm-6 col-md-4') -%}
+<div class="{{ cls }}">
+  <label class="form-label" for="{{ key }}">{{ label }}</label>
+  <div class="input-group"><input class="form-control num" type="number" id="{{ key }}" name="{{ key }}" value="{{ (config|attr(key)) }}"><span class="input-group-text">{{ unit }}</span></div>
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{%- endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>運用設定</h1><p class="lead-sub">施設の運用ルールに合わせて変更できます。</p></div></div>
+{{ m.errors_box(errors) }}
+{% set tabs = [('basic', '基本'), ('rules', '期限・承認'), ('public', '公開ページ'), ('privacy', '写真・個人情報'), ('print', '印刷')] %}
+<nav class="view-tabs">{% for k, label in tabs %}<a href="{{ url('/settings', tab=k) }}" class="{{ 'active' if tab == k }}">{{ label }}</a>{% endfor %}</nav>
+
+<form class="panel" method="post" action="{{ url('/settings') }}" style="max-width:860px">
+  {{ m.csrf() }}<input type="hidden" name="tab" value="{{ tab }}">
+  <div class="panel-body">
+  {% if tab == 'basic' %}
+    <div class="mb-3"><label class="form-label" for="facility_name">施設名</label><input class="form-control" id="facility_name" name="facility_name" value="{{ config.facility_name }}" maxlength="100"></div>
+    <div class="mb-3"><label class="form-label" for="ui_notice_text">職員向けの注意書き（全画面の上部に表示）</label><textarea class="form-control" id="ui_notice_text" name="ui_notice_text" rows="2">{{ config.ui_notice_text }}</textarea><div class="form-text">空欄にすると表示しません。</div></div>
+    <div class="mb-1" style="max-width:320px"><label class="form-label" for="control_no_prefix">管理番号の頭文字</label><input class="form-control num" id="control_no_prefix" name="control_no_prefix" value="{{ config.control_no_prefix }}" maxlength="8" placeholder="例: A"><div class="form-text">管理番号は「頭文字 + 西暦下2桁 - 連番」（例: A26-0012）。複数の窓口で使い分ける場合に。</div></div>
+  {% elif tab == 'rules' %}
+    <h2 class="h6 fw-bold">警察への提出期限</h2>
+    <p class="small text-secondary">遺失物法では、施設で拾得された物は原則として1週間以内に警察署長へ提出するか、持ち主へ返還することになっています（特例施設占有者などの例外あり）。運用は所轄の警察署に確認してください。</p>
+    {{ sw('police_deadline_enabled', '警察への提出期限を表示・警告する') }}
+    <div class="row g-3 mb-4">{{ num('police_deadline_days', '提出期限', '日', '発見日からの日数') }}</div>
+    <h2 class="h6 fw-bold">保管期限（施設の内規）</h2>
+    <div class="row g-3 mb-4">
+      {{ num('default_retention_days', '標準の保管期間', '日', 'カテゴリごとの設定が優先されます') }}
+      {{ num('alert_before_days', '期限前の警告', '日前') }}
+    </div>
+    <h2 class="h6 fw-bold">承認</h2>
+    {{ sw('enable_approval_for_disposal', '廃棄には承認者の承認を必要とする', '職員は「廃棄を申請」までしかできなくなります。') }}
+    {{ sw('enable_approval_for_police', '警察提出にも承認を必要とする', '期限が短いため、通常はオフを推奨します。') }}
+  {% elif tab == 'public' %}
+    {{ sw('public_enabled', '公開ページ（ログイン不要の落とし物一覧）を使う', '来訪者が自分のスマートフォンで落とし物を探せます。貴重品は品名を伏せ、カテゴリ名だけを表示します。') }}
+    {% if config.public_enabled %}<p class="small">公開ページ: <a href="{{ url('/public') }}" target="_blank">{{ url('/public') }}</a>{% if config.enable_print_views %} ・ <a href="{{ url('/print/poster') }}" target="_blank">掲示用ポスター（QRコード付き）を印刷</a>{% endif %}</p>{% endif %}
+    {{ sw('public_inquiry_enabled', '公開ページからの問い合わせフォームを使う') }}
+    {{ sw('public_show_location', '発見場所を公開ページに表示する') }}
+    <div class="row g-3 mb-3">{{ num('public_days', '掲載する期間', '日以内', '発見日からの日数') }}</div>
+    <div class="mb-3"><label class="form-label" for="public_intro">公開ページの案内文</label><textarea class="form-control" id="public_intro" name="public_intro" rows="3">{{ config.public_intro }}</textarea></div>
+    <div class="mb-1"><label class="form-label" for="public_contact_text">お問い合わせ窓口の表示</label><input class="form-control" id="public_contact_text" name="public_contact_text" value="{{ config.public_contact_text }}"></div>
+    <p class="small text-secondary mt-2 mb-0">カテゴリごとの掲載可否は「カテゴリ」画面で設定します。</p>
+  {% elif tab == 'privacy' %}
+    <h2 class="h6 fw-bold">写真</h2>
+    {{ sw('enable_photos', '写真を登録できるようにする') }}
+    <div class="row g-3 mb-4">
+      {{ num('max_photos_per_item', '1件あたりの枚数', '枚') }}
+      {{ num('photo_max_px', '保存サイズ（長辺）', 'px', 'Pillow がある場合に縮小・位置情報除去を行います') }}
+    </div>
+    <h2 class="h6 fw-bold">個人情報</h2>
+    {{ sw('enable_contact_memo', '物品に「持ち主の連絡先メモ」欄を表示する', '原則オフ。返却時の氏名などは受領書（紙）に記入してもらう運用を推奨します。') }}
+    {{ sw('include_contact_in_csv', 'CSV出力に連絡先メモを含める') }}
+    <div class="row g-3">
+      {{ num('inquiry_contact_retention_days', '問い合わせの連絡先を消すまで', '日', '問い合わせを「完了」にしてからの日数。処理済み物品の連絡先メモ・問い合わせ元IPも同じ日数で消します（0で消さない）') }}
+      {{ num('purge_closed_after_days', '処理済み物品の写真を消すまで', '日', '0で消さない。例: 365') }}
+    </div>
+  {% elif tab == 'print' %}
+    {{ sw('enable_print_views', '印刷機能（管理票・ラベル・受領書・警察提出用一覧）を使う') }}
+    {{ sw('enable_qr', '管理票・ラベルにQRコードを入れる', '読み取ると職員用の物品画面が開きます（ログインが必要）。') }}
+    <div class="mb-3"><label class="form-label" for="print_header_text">印刷物に入れる部署名など</label><input class="form-control" id="print_header_text" name="print_header_text" value="{{ config.print_header_text or '' }}" placeholder="例: ○○病院 総務課 TEL 000-000-0000"></div>
+    <div style="max-width:380px"><label class="form-label" for="label_layout">ラベルの用紙</label>
+      <select class="form-select" id="label_layout" name="label_layout">
+        <option value="62x29" {% if config.label_layout == '62x29' %}selected{% endif %}>ラベルプリンター 62×29mm（1枚ずつ）</option>
+        <option value="62x100" {% if config.label_layout == '62x100' %}selected{% endif %}>ラベルプリンター 62×100mm（荷札型）</option>
+        <option value="a4-12" {% if config.label_layout == 'a4-12' %}selected{% endif %}>A4 ラベルシール 12面（86.4×42.3mm）</option>
+      </select></div>
+  {% endif %}
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">保存</button></div>
+</form>
+{% endblock %}

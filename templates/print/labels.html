@@ -1,0 +1,70 @@
+{% extends "print/base.html" %}
+{% block title %}ラベル印刷{% endblock %}
+{% block tools %}
+<select data-nav="{{ url('/print/labels', ids=ids_str) }}" data-nav-param="layout" aria-label="用紙">
+  <option value="62x29" {% if layout == '62x29' %}selected{% endif %}>62×29mm</option>
+  <option value="62x100" {% if layout == '62x100' %}selected{% endif %}>62×100mm 荷札型</option>
+  <option value="a4-12" {% if layout == 'a4-12' %}selected{% endif %}>A4 12面</option>
+</select>
+{% if layout == 'a4-12' %}
+<select data-nav="{{ url('/print/labels', ids=ids_str, layout='a4-12') }}" data-nav-param="skip" aria-label="開始位置">
+  {% for n in range(12) %}<option value="{{ n }}" {% if skip == n %}selected{% endif %}>{{ n + 1 }}枚目から</option>{% endfor %}
+</select>
+{% endif %}
+{% endblock %}
+{% block hint %}{% if layout == 'a4-12' %}A4・余白なし・倍率100%で印刷してください。{% else %}ラベルプリンターの用紙サイズを {{ '62×29mm' if layout == '62x29' else '62×100mm' }} に設定してください。{% endif %}{% endblock %}
+{% block style %}
+.label { background: #fff; overflow: hidden; display: flex; gap: 2mm; color: #000; }
+.label .no { font-family: "BIZ UDGothic", Consolas, monospace; font-weight: 700; }
+.label .t { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label .meta { font-size: 7.5pt; line-height: 1.35; }
+.label .qr img { width: 100%; height: 100%; display: block; }
+.label .main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+{% if layout == '62x29' %}
+@page { size: 62mm 29mm; margin: 0; }
+.wrap { display: flex; flex-direction: column; align-items: center; gap: 4mm; padding: 6mm; }
+.label { width: 62mm; height: 29mm; padding: 2mm 2.5mm; outline: 1px dashed #aab; }
+.label .no { font-size: 13pt; line-height: 1; }
+.label .t { font-size: 9pt; }
+.label .qr { width: 23mm; height: 23mm; flex: 0 0 23mm; align-self: center; }
+@media print { .wrap { padding: 0; gap: 0; } .label { outline: 0; page-break-after: always; } }
+{% elif layout == '62x100' %}
+@page { size: 62mm 100mm; margin: 0; }
+.wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 4mm; padding: 6mm; }
+.label { width: 62mm; height: 100mm; padding: 10mm 4mm 4mm; flex-direction: column; outline: 1px dashed #aab; position: relative; }
+.label::before { content: ""; position: absolute; top: 3.5mm; left: 50%; width: 4mm; height: 4mm; margin-left: -2mm; border-radius: 50%; border: 1px solid #888; }
+.label .no { font-size: 20pt; text-align: center; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 1.5mm 0; }
+.label .t { font-size: 11pt; white-space: normal; max-height: 3em; }
+.label .meta { font-size: 8.5pt; }
+.label .qr { width: 30mm; height: 30mm; margin: auto auto 0; }
+@media print { .wrap { padding: 0; gap: 0; } .label { outline: 0; page-break-after: always; } }
+{% else %}
+@page { size: A4; margin: 0; }
+.wrap { width: 210mm; min-height: 297mm; margin: 1rem auto; background: #fff; padding: 21.5mm 18.6mm; display: grid; grid-template-columns: repeat(2, 86.4mm); grid-auto-rows: 42.3mm; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.label { padding: 3mm 4mm; outline: 1px dashed #ccd; }
+.label .no { font-size: 15pt; line-height: 1.1; }
+.label .t { font-size: 10pt; }
+.label .qr { width: 30mm; height: 30mm; flex: 0 0 30mm; align-self: center; }
+@media print { .wrap { margin: 0; box-shadow: none; } .label { outline: 0; } .wrap:nth-of-type(n+2) { page-break-before: always; } }
+{% endif %}
+{% endblock %}
+{% block content %}
+{% set chunk = 12 if layout == 'a4-12' else 1000 %}
+{% set cells = ([none] * skip) + items if layout == 'a4-12' else items %}
+{% for batch in cells|batch(chunk) %}
+<div class="wrap">
+  {% for i in batch %}
+  {% if i is none %}<div class="label" aria-hidden="true"></div>{% else %}
+  <div class="label">
+    <div class="main">
+      <div class="no">{{ i.control_no }}</div>
+      <div class="t">{{ i.title }}</div>
+      <div class="meta">発見 {{ i.found_on|date('%Y/%m/%d') }}　{{ i.category.name }}{% if i.is_valuable %}　貴重品{% endif %}<br>{{ i.found_location.name }} → {{ i.storage_location.name }}</div>
+    </div>
+    {% if config.enable_qr %}<div class="qr"><img src="{{ url('/qr/item/%d.svg'|format(i.id)) }}" alt=""></div>{% endif %}
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

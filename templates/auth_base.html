@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+{% include "_demo_bar.html" %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-title">{{ m.logo(40) }}<div><h1>{% block heading %}{% endblock %}</h1><div class="small text-secondary">{{ (config.facility_name if config) or 'LostItemBoard' }} 忘れ物・落とし物管理</div></div></div>
+    {% for cat, msg in flashes %}<div class="alert alert-{{ cat }}">{{ msg }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+    <p class="text-center small text-secondary mt-3">LostItemBoard v{{ VERSION }} ・ {{ runtime }}</p>
+  </div>
+</div>
+{% endblock %}

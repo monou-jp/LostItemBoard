@@ -1,0 +1,14 @@
+.git
+.github
+.idea
+.vscode
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+config.ini
+data
+docs
+tests
+*.db

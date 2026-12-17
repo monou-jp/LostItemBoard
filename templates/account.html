@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}アカウント{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>アカウント</h1><p class="lead-sub">{{ current_user.username }} ・ {{ C.ROLES[current_user.role] }}{% if current_user.last_login_at %} ・ 最終ログイン {{ current_user.last_login_at|dt }}{% endif %}</p></div></div>
+{{ m.errors_box(errors) }}
+<form class="panel" method="post" action="{{ url('/account') }}" style="max-width:520px">
+  {{ m.csrf() }}
+  <div class="panel-head"><h2>パスワードの変更</h2></div>
+  <div class="panel-body">
+    <div class="mb-3"><label class="form-label" for="cp">現在のパスワード</label><input class="form-control" id="cp" type="password" name="current_password" autocomplete="current-password" required></div>
+    <div class="mb-3"><label class="form-label" for="np">新しいパスワード（8文字以上）</label><input class="form-control" id="np" type="password" name="new_password" minlength="8" autocomplete="new-password" required></div>
+    <div class="mb-3"><label class="form-label" for="np2">新しいパスワード（確認）</label><input class="form-control" id="np2" type="password" name="new_password_confirm" minlength="8" autocomplete="new-password" required></div>
+    <button class="btn btn-primary" type="submit">変更する</button>
+    <p class="small text-secondary mt-2 mb-0">変更すると、ほかの端末でのログインは解除されます。</p>
+  </div>
+</form>
+{% endblock %}

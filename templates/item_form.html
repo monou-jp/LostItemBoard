@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ '物品の編集' if item else '拾得物を登録' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if item %}{{ m.tag(item) }} 物品の編集{% else %}拾得物を登録{% endif %}</h1>
+    {% if not item %}<p class="lead-sub">届いた落とし物の情報を入力します。管理番号は自動で付きます。</p>{% endif %}
+  </div>
+</div>
+{{ m.errors_box(errors) }}
+<form class="panel" method="post" enctype="multipart/form-data" action="{{ url('/items/%d/edit'|format(item.id)) if item else url('/items/new') }}" style="max-width:880px">
+  {{ m.csrf() }}
+  <section class="form-section">
+    <h2>何が届いたか</h2>
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label required" for="category">カテゴリ</label>
+        <select class="form-select" id="category" name="category" required
+                data-valuable-map='{ {%- for c in categories -%}"{{ c.id }}":{{ 'true' if c.is_valuable else 'false' }}{{ "," if not loop.last }}{%- endfor -%} }'>
+          <option value="">選択してください</option>
+          {% for c in categories %}<option value="{{ c.id }}" {% if data.category == c.id|string %}selected{% endif %}>{{ c.name }}{% if c.is_valuable %}（貴重品）{% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label required" for="title">品名</label>
+        <input class="form-control" id="title" name="title" value="{{ data.title }}" maxlength="100" required placeholder="例: 黒い革の長財布">
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="description">特徴</label>
+        <textarea class="form-control" id="description" name="description" rows="3" maxlength="2000" placeholder="色・大きさ・ブランド・傷・中身など。持ち主確認のときの照合に使います。">{{ data.description }}</textarea>
+      </div>
+      <div class="col-sm-5 col-md-4">
+        <label class="form-label" for="cash_amount">現金（入っていた場合）</label>
+        <div class="input-group"><input class="form-control num" id="cash_amount" name="cash_amount" inputmode="numeric" value="{{ data.cash_amount }}" placeholder="0"><span class="input-group-text">円</span></div>
+      </div>
+      <div class="col-sm-7 col-md-8 d-flex align-items-end">
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="is_valuable" name="is_valuable" value="1" {% if data.is_valuable %}checked{% endif %}>
+          <label class="form-check-label" for="is_valuable">貴重品として扱う（金庫保管・公開ページでは品名を伏せる）</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>いつ・どこで見つかったか</h2>
+    <div class="row g-3">
+      <div class="col-7 col-md-3">
+        <label class="form-label required" for="found_on">発見日</label>
+        <input class="form-control" type="date" id="found_on" name="found_on" value="{{ data.found_on }}" max="{{ today.isoformat() }}" required>
+      </div>
+      <div class="col-5 col-md-2">
+        <label class="form-label" for="found_time">時刻</label>
+        <input class="form-control" type="time" id="found_time" name="found_time" value="{{ data.found_time }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label required" for="found_location">発見場所</label>
+        <select class="form-select" id="found_location" name="found_location" required>
+          <option value="">選択してください</option>
+          {% for l in found_locations %}<option value="{{ l.id }}" {% if data.found_location == l.id|string %}selected{% endif %}>{{ l.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="found_location_detail">場所の詳細</label>
+        <input class="form-control" id="found_location_detail" name="found_location_detail" value="{{ data.found_location_detail }}" maxlength="100" placeholder="例: 3番診察室前のベンチ">
+      </div>
+      <div class="col-md-5">
+        <span class="form-label d-block">拾った人</span>
+        <div class="choice-grid">
+          {% for k, label in C.FINDER_TYPES.items() %}
+          <input type="radio" class="btn-check" name="finder_type" id="ft-{{ k }}" value="{{ k }}" {% if (data.finder_type or 'staff') == k %}checked{% endif %}>
+          <label class="btn btn-outline-secondary btn-sm" for="ft-{{ k }}">{{ label }}</label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="finder_rights">拾った人の権利（報労金・所有権）</label>
+        <select class="form-select" id="finder_rights" name="finder_rights">
+          {% for k, label in C.FINDER_RIGHTS.items() %}<option value="{{ k }}" {% if (data.finder_rights or 'unknown') == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <div class="form-text">警察へ提出するときに確認される項目です。来訪者が拾った場合は届け出時に確認してください。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>保管</h2>
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label required" for="storage_location">保管場所</label>
+        <select class="form-select" id="storage_location" name="storage_location" required>
+          {% for l in storage_locations %}<option value="{{ l.id }}" {% if data.storage_location == l.id|string %}selected{% endif %}>{{ l.name }}</option>{% endfor %}
+        </select>
+      </div>
+      {% if item %}
+      <div class="col-md-7">
+        <label class="form-label" for="move_note">保管場所を変えた理由（任意）</label>
+        <input class="form-control" id="move_note" name="move_note" maxlength="200" placeholder="例: 金庫から事務室へ移動">
+      </div>
+      {% endif %}
+      {% if not item and config.enable_photos and not settings.demo_mode %}
+      <div class="col-12">
+        <label class="form-label" for="photos">写真（{{ config.max_photos_per_item }}枚まで）</label>
+        <input class="form-control" type="file" id="photos" name="photos" accept="image/*" capture="environment" multiple data-preview="#photo-preview">
+        <div class="form-text">スマートフォンではカメラが起動します。位置情報などの撮影情報は保存時に取り除かれます。</div>
+        <div id="photo-preview" class="d-flex flex-wrap gap-2 mt-2"></div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>公開ページ・メモ</h2>
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label" for="is_public">公開ページへの掲載</label>
+        <select class="form-select" id="is_public" name="is_public">
+          {% if not item %}<option value="auto" {% if data.is_public == 'auto' %}selected{% endif %}>カテゴリの設定に従う</option>{% endif %}
+          <option value="1" {% if data.is_public == '1' %}selected{% endif %}>掲載する</option>
+          <option value="0" {% if data.is_public == '0' %}selected{% endif %}>掲載しない</option>
+        </select>
+        {% if not config.public_enabled %}<div class="form-text">公開ページは現在オフです（運用設定で切り替え）。</div>{% endif %}
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="public_title">公開用の品名（任意）</label>
+        <input class="form-control" id="public_title" name="public_title" value="{{ data.public_title }}" maxlength="60" placeholder="空欄なら品名（貴重品はカテゴリ名のみ）">
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="note_internal">対応メモ（職員のみ）</label>
+        <textarea class="form-control" id="note_internal" name="note_internal" rows="2" maxlength="2000">{{ data.note_internal }}</textarea>
+      </div>
+      {% if config.enable_contact_memo %}
+      <div class="col-12">
+        <label class="form-label" for="contact_memo">持ち主の連絡先メモ</label>
+        <textarea class="form-control" id="contact_memo" name="contact_memo" rows="2" maxlength="1000" placeholder="持ち主から連絡があった場合のみ。必要最小限にしてください。">{{ data.contact_memo }}</textarea>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="form-actions">
+    {% if not item %}<button type="submit" name="after" value="detail" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px">登録</button>{% endif %}
+    <a class="btn btn-link text-secondary me-auto" href="{{ url('/items/%d'|format(item.id)) if item else url('/items') }}">キャンセル</a>
+    {% if item %}
+      <button class="btn btn-primary" type="submit">変更を保存</button>
+    {% else %}
+      <button class="btn btn-outline-primary" type="submit" name="after" value="new">登録して続けて入力</button>
+      {% if config.enable_print_views %}<button class="btn btn-outline-primary" type="submit" name="after" value="label">登録してラベル印刷</button>{% endif %}
+      <button class="btn btn-primary" type="submit" name="after" value="detail">登録する</button>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

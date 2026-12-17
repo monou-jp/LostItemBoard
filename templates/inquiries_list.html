@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}問い合わせ{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>問い合わせ</h1><p class="lead-sub">「こういう物を落とした」という届出です。登録すると、保管中の物から候補を探します。</p></div>
+  <a class="btn btn-primary" href="{{ url('/inquiries/new') }}"><i class="bi bi-telephone me-1"></i>問い合わせを登録</a>
+</div>
+<nav class="view-tabs">
+  <a href="{{ url('/inquiries', view='open') }}" class="{{ 'active' if view == 'open' }}">対応中</a>
+  {% for k, s in C.INQUIRY_STATUS.items() %}<a href="{{ url('/inquiries', view=k) }}" class="{{ 'active' if view == k }}">{{ s.label }}</a>{% endfor %}
+  <a href="{{ url('/inquiries', view='all') }}" class="{{ 'active' if view == 'all' }}">すべて</a>
+</nav>
+<div class="items-table">
+  <table class="table table-hover mb-0">
+    <thead><tr><th>受付</th><th>なくした物</th><th>なくした日・場所</th><th>状態</th><th>該当物品</th></tr></thead>
+    <tbody>
+    {% for q in inquiries %}
+      <tr>
+        <td class="small num">{{ q.created_at|dt('%m/%d %H:%M') }}<br><span class="chip">{{ C.INQUIRY_CHANNELS[q.channel] }}</span></td>
+        <td class="title"><a href="{{ url('/inquiries/%d'|format(q.id)) }}">{{ q.description|truncate(50) }}</a>{% if q.category %}<div class="sub">{{ q.category.name }}</div>{% endif %}</td>
+        <td class="small">{{ q.lost_on|date('%m/%d') if q.lost_on else '—' }}<br>{{ q.lost_place or '' }}</td>
+        <td><span class="st st-{{ C.INQUIRY_STATUS[q.status].color }}">{{ C.INQUIRY_STATUS[q.status].label }}</span></td>
+        <td>{% if q.matched_item %}<a href="{{ url('/items/%d'|format(q.matched_item.id)) }}">{{ m.tag(q.matched_item) }}</a>{% else %}—{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="empty text-center">該当する問い合わせはありません。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ m.pager(pager, '/inquiries', params) }}
+{% endblock %}

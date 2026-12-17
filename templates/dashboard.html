@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}ホーム{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>今日の落とし物</h1>
+    <p class="lead-sub">{{ today|date_w }} ・ 保管中 {{ d.open_count }}件</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url('/inquiries/new') }}"><i class="bi bi-telephone me-1"></i>問い合わせを受ける</a>
+    <a class="btn btn-primary" href="{{ url('/items/new') }}"><i class="bi bi-plus-lg me-1"></i>拾得物を登録</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <a class="kpi" href="{{ url('/items', view='open') }}"><div class="v">{{ d.open_count }}</div><div class="l">保管中（未処理）</div></a>
+  <a class="kpi {{ 'alert' if d.police_due }}" href="{{ url('/items', alert='any', sort='old') }}"><div class="v">{{ d.police_due|length + d.retention_due|length }}</div><div class="l">期限が近い・超過</div></a>
+  <a class="kpi" href="{{ url('/inquiries') }}"><div class="v">{{ d.inquiry_open_count }}</div><div class="l">対応中の問い合わせ</div></a>
+  <a class="kpi" href="{{ url('/stats') }}"><div class="v">{{ d.month_count }}</div><div class="l">今月の拾得 / 返却 {{ d.month_returned }}</div></a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <section class="panel">
+      <div class="panel-head"><h2><i class="bi bi-building me-1 text-secondary"></i>警察への提出期限が近い物</h2>
+        {% if d.police_due %}<a class="small" href="{{ url('/items', alert='any', sort='old') }}">一覧で選択</a>{% endif %}</div>
+      {% if d.police_due %}
+      <ul class="todo-list">
+        {% for i in d.police_due %}
+        <li><a href="{{ url('/items/%d'|format(i.id)) }}">{{ m.tag(i) }}<span class="t">{{ i.title }}{% if i.is_valuable %} <span class="valuable">貴重品</span>{% endif %}</span>{{ m.due(i.dl) }}<span class="m">発見 {{ i.found_on|date('%m/%d') }} ・ {{ i.found_location.name }} ・ 提出期限 {{ i.dl.police_deadline|date('%m/%d') }}</span></a></li>
+        {% endfor %}
+      </ul>
+      <div class="panel-body border-top small text-secondary">施設で拾得した物は、原則として拾得から1週間以内に警察署へ提出します（遺失物法）。一覧で複数選んで「警察提出用一覧を印刷」できます。</div>
+      {% else %}
+      <div class="empty">提出期限が近い物はありません。</div>
+      {% endif %}
+    </section>
+
+    {% if d.retention_due %}
+    <section class="panel">
+      <div class="panel-head"><h2><i class="bi bi-hourglass-bottom me-1 text-secondary"></i>保管期限を過ぎた物</h2></div>
+      <ul class="todo-list">
+        {% for i in d.retention_due[:10] %}
+        <li><a href="{{ url('/items/%d'|format(i.id)) }}">{{ m.tag(i) }}<span class="t">{{ i.title }}</span>{{ m.due(i.dl) }}<span class="m">{{ i.category.name }} ・ 発見 {{ i.found_on|date('%m/%d') }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <div class="panel-head"><h2>最近の登録</h2><a class="small" href="{{ url('/items', view='all') }}">すべて見る</a></div>
+      {% if d.recent %}
+      <ul class="todo-list">
+        {% for i in d.recent %}
+        <li><a href="{{ url('/items/%d'|format(i.id)) }}">{{ m.tag(i) }}<span class="t">{{ i.title }}</span>{{ m.status(i.status) }}<span class="m">{{ i.category.name }} ・ {{ i.found_location.name }} ・ {{ i.found_on|date('%m/%d') }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">まだ登録がありません。届いた落とし物を「拾得物を登録」から入力してください。</div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="panel">
+      <div class="panel-head"><h2><i class="bi bi-check2-square me-1 text-secondary"></i>承認待ち</h2></div>
+      {% if d.pending %}
+      <ul class="todo-list">
+        {% for i in d.pending %}
+        <li><a href="{{ url('/items/%d'|format(i.id)) }}">{{ m.tag(i) }}<span class="t">{{ i.title }}</span>{{ m.status(i.status) }}<span class="m">申請 {{ i.requested_at|dt('%m/%d %H:%M') }}{% if i.requested_by %} ・ {{ i.requested_by.name }}{% endif %}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="empty">承認待ちはありません。</div>{% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2><i class="bi bi-chat-square-text me-1 text-secondary"></i>新しい問い合わせ</h2><a class="small" href="{{ url('/inquiries') }}">一覧</a></div>
+      {% if d.new_inquiries %}
+      <ul class="todo-list">
+        {% for q in d.new_inquiries %}
+        <li><a href="{{ url('/inquiries/%d'|format(q.id)) }}"><span class="chip">{{ C.INQUIRY_CHANNELS[q.channel] }}</span><span class="t">{{ q.description }}</span><span class="small text-secondary">{{ q.created_at|dt('%m/%d') }}</span><span class="m">{% if q.category %}{{ q.category.name }} ・ {% endif %}{% if q.lost_on %}{{ q.lost_on|date('%m/%d') }}頃 {% endif %}{{ q.lost_place or '' }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="empty">未対応の問い合わせはありません。</div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}物品一覧{% endblock %}
+{% block content %}
+{% set view = params.view %}
+<div class="page-head">
+  <div><h1>物品一覧</h1><p class="lead-sub">{{ pager.total }}件{% if params.q %} ・ 「{{ params.q }}」で検索{% endif %}</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url('/export.csv', **params) }}"><i class="bi bi-download me-1"></i>CSV</a>
+    <a class="btn btn-primary" href="{{ url('/items/new') }}"><i class="bi bi-plus-lg me-1"></i>拾得物を登録</a>
+  </div>
+</div>
+
+<nav class="view-tabs" aria-label="表示の切り替え">
+  <a href="{{ url('/items', view='open') }}" class="{{ 'active' if view == 'open' and not params.status and not params.alert }}">未処理</a>
+  <a href="{{ url('/items', view='all', alert='any', sort='old') }}" class="{{ 'active' if params.alert }}">期限が近い・超過</a>
+  <a href="{{ url('/items', view='open', status='police_pending') }}" class="{{ 'active' if params.status == 'police_pending' }}">警察提出待ち</a>
+  <a href="{{ url('/items', view='open', status='disposal_pending') }}" class="{{ 'active' if params.status == 'disposal_pending' }}">廃棄承認待ち</a>
+  <a href="{{ url('/items', view='closed') }}" class="{{ 'active' if view == 'closed' and not params.status }}">処理済み</a>
+  <a href="{{ url('/items', view='all') }}" class="{{ 'active' if view == 'all' and not params.status and not params.alert }}">すべて</a>
+</nav>
+
+<form class="filters" method="get" action="{{ url('/items') }}">
+  <input type="hidden" name="view" value="{{ view }}">
+  {% if params.alert %}<input type="hidden" name="alert" value="{{ params.alert }}">{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="q">キーワード</label>
+      <input class="form-control" id="q" name="q" value="{{ params.q }}" placeholder="品名・特徴・管理番号">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-cat">カテゴリ</label>
+      <select class="form-select" id="f-cat" name="category"><option value="">すべて</option>
+        {% for c in all_categories %}<option value="{{ c.id }}" {% if params.category == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-st">状態</label>
+      <select class="form-select" id="f-st" name="status"><option value="">（表示中の区分）</option>
+        {% for k, s in C.STATUS.items() %}<option value="{{ k }}" {% if params.status == k %}selected{% endif %}>{{ s.label }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-from">発見日（から）</label>
+      <input class="form-control" type="date" id="f-from" name="date_from" value="{{ params.date_from }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-to">発見日（まで）</label>
+      <input class="form-control" type="date" id="f-to" name="date_to" value="{{ params.date_to }}">
+    </div>
+    <details class="col-12 mt-2" {% if params.found_location or params.storage_location or params.valuable %}open{% endif %}>
+      <summary class="small text-secondary">詳細条件</summary>
+      <div class="row g-2 mt-1">
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="f-fl">発見場所</label>
+          <select class="form-select" id="f-fl" name="found_location"><option value="">すべて</option>
+            {% for l in all_locations if l.is_found %}<option value="{{ l.id }}" {% if params.found_location == l.id|string %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="f-sl">保管場所</label>
+          <select class="form-select" id="f-sl" name="storage_location"><option value="">すべて</option>
+            {% for l in all_locations if l.is_storage %}<option value="{{ l.id }}" {% if params.storage_location == l.id|string %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="f-sort">並び順</label>
+          <select class="form-select" id="f-sort" name="sort">
+            <option value="new" {% if params.sort == 'new' %}selected{% endif %}>発見日が新しい順</option>
+            <option value="old" {% if params.sort == 'old' %}selected{% endif %}>発見日が古い順</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 d-flex align-items-end">
+          <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="f-val" name="valuable" value="1" {% if params.valuable %}checked{% endif %}><label class="form-check-label" for="f-val">貴重品のみ</label></div>
+        </div>
+      </div>
+    </details>
+    <div class="col-12 d-flex gap-2 justify-content-end">
+      <a class="btn btn-link text-secondary" href="{{ url('/items', view=view) }}">条件をクリア</a>
+      <button class="btn btn-secondary" type="submit"><i class="bi bi-search me-1"></i>検索</button>
+    </div>
+  </div>
+</form>
+
+<form method="post" action="{{ url('/items/bulk') }}">
+  {{ m.csrf() }}
+  <input type="hidden" name="back" value="{{ request.path }}{{ ('?' ~ request.query_string) if request.query_string }}">
+  <div class="items-table">
+    <table class="table table-hover mb-0">
+      <thead><tr>
+        <th class="c-check" style="width:2rem"><input class="form-check-input" type="checkbox" id="check-all" aria-label="すべて選択"></th>
+        <th class="c-photo" style="width:56px"></th>
+        <th class="c-no">管理番号</th>
+        <th class="c-title">品名</th>
+        <th class="c-cat">カテゴリ</th>
+        <th class="c-when">発見</th>
+        <th class="c-store">保管場所</th>
+        <th class="c-status">状態</th>
+        <th class="c-due">期限</th>
+      </tr></thead>
+      <tbody>
+      {% for i in items %}
+        {% set ph = i.photos.first() if config.enable_photos else none %}
+        <tr class="{{ 'row-over' if i.dl.level == 'overdue' else ('row-soon' if i.dl.level == 'soon') }}">
+          <td class="c-check"><input class="form-check-input" type="checkbox" name="ids" value="{{ i.id }}" aria-label="{{ i.title }} を選択"></td>
+          <td class="c-photo">{% if ph %}<img class="thumb" src="{{ url('/photos/%d'|format(ph.id)) }}" alt="" loading="lazy">{% else %}<span class="thumb-empty"><i class="bi bi-image"></i></span>{% endif %}</td>
+          <td class="c-no">{{ m.tag(i) }}</td>
+          <td class="c-title title"><a href="{{ url('/items/%d'|format(i.id)) }}">{{ i.title }}</a>{% if i.is_valuable %} <span class="valuable"><i class="bi bi-gem"></i> 貴重品</span>{% endif %}
+            <div class="sub"><span class="d-md-none">{{ i.category.name }} ・ {{ i.found_on|date('%m/%d') }} ・ </span>{{ i.found_location.name }}{% if i.found_location_detail %}（{{ i.found_location_detail }}）{% endif %}</div></td>
+          <td class="c-cat"><span class="chip">{{ i.category.name }}</span></td>
+          <td class="c-when num small">{{ i.found_on|date('%m/%d') }}{% if i.found_time %} {{ i.found_time }}{% endif %}</td>
+          <td class="c-store small">{{ i.storage_location.name }}</td>
+          <td class="c-status">{{ m.status(i.status) }}</td>
+          <td class="c-due">{{ m.due(i.dl) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty text-center">条件に合う物品はありません。{% if view == 'open' %}<a href="{{ url('/items', view='all') }}">処理済みも含めて探す</a>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bulk-bar" role="region" aria-label="選択した物品の操作">
+    <span><span data-count>0</span>件を選択中</span>
+    <select class="form-select form-select-sm" name="action" aria-label="操作">
+      {% if config.enable_print_views %}
+      <option value="labels">ラベルを印刷</option>
+      <option value="police_list">警察提出用一覧を印刷</option>
+      {% endif %}
+      <option value="move">保管場所を移動</option>
+      <option value="police_submitted">警察へ提出済にする</option>
+      {% if current_user.is_approver %}<option value="disposed">廃棄済にする</option>{% else %}<option value="disposal_pending">廃棄を申請</option>{% endif %}
+    </select>
+    <select class="form-select form-select-sm d-none" name="to_location" data-move aria-label="移動先">
+      {% for l in storage_locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-light" type="submit">実行</button>
+  </div>
+</form>
+{{ m.pager(pager, '/items', params) }}
+{% endblock %}

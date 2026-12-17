@@ -1,0 +1,53 @@
+{% extends "auth_base.html" %}
+{% block title %}初期設定{% endblock %}
+{% block heading %}はじめに初期設定をします{% endblock %}
+{% block content %}
+<div class="panel">
+  <form method="post" action="{{ url('/setup') }}">
+    {{ m.csrf() }}
+    <div class="panel-body">
+      {{ m.errors_box(errors) }}
+      {% if settings.setup_token %}
+      <div class="mb-3">
+        <label class="form-label required" for="setup_token">初期設定キー</label>
+        <input class="form-control num" id="setup_token" name="setup_token" type="password" autocomplete="off" required>
+        <div class="form-text">サーバーの <code>config.ini</code> の <code>[security] setup_token</code> に設定した値を入力してください。</div>
+      </div>
+      {% endif %}
+      <div class="mb-3">
+        <label class="form-label" for="facility_name">施設名</label>
+        <input class="form-control" id="facility_name" name="facility_name" value="{{ data.facility_name }}" placeholder="例: ○○病院 / ○○市民会館">
+        <div class="form-text">画面上部と印刷物に表示されます。あとで変更できます。</div>
+      </div>
+      <div class="mb-3">
+        <span class="form-label d-block">施設の種類（カテゴリと場所の初期値）</span>
+        {% for key, p in C.PRESETS.items() %}
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="preset" id="preset-{{ key }}" value="{{ key }}" {% if (data.preset or 'medical') == key %}checked{% endif %}>
+          <label class="form-check-label" for="preset-{{ key }}">{{ p.label }}</label>
+        </div>
+        {% endfor %}
+      </div>
+      <hr>
+      <p class="small text-secondary">最初の管理者アカウントを作成します。</p>
+      <div class="mb-3">
+        <label class="form-label required" for="username">ユーザー名</label>
+        <input class="form-control" id="username" name="username" value="{{ data.username }}" autocomplete="username" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="display_name">表示名</label>
+        <input class="form-control" id="display_name" name="display_name" value="{{ data.display_name }}" placeholder="例: 総務課 田中">
+      </div>
+      <div class="mb-3">
+        <label class="form-label required" for="password">パスワード（8文字以上）</label>
+        <input class="form-control" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label required" for="password_confirm">パスワード（確認）</label>
+        <input class="form-control" id="password_confirm" name="password_confirm" type="password" minlength="8" autocomplete="new-password" required>
+      </div>
+      <button class="btn btn-primary w-100" type="submit">設定して始める</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

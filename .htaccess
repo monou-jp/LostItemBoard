@@ -1,0 +1,40 @@
+# LostItemBoard: Apache で CGI として動かすための設定
+# （レンタルサーバー: Xserver / ロリポップ / さくら 等で動作確認用の雛形）
+
+Options +ExecCGI -Indexes
+AddHandler cgi-script .py
+DirectoryIndex index.py
+
+# 設定ファイル・DB・Python ファイルなどを直接見せない
+<FilesMatch "\.(ini|db|sqlite3?|key|stamp|lock|log|md|txt|toml|cfg|ya?ml|sh|bak|orig)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^(run|wsgi|manage|conftest)\.py$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^(Dockerfile|LICENSE|\..+)$">
+    Require all denied
+</FilesMatch>
+
+# .git などのドットで始まるフォルダを見せない（git clone で設置した場合の対策）
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.(git|github|idea|vscode|venv|pytest_cache)(/|$)"
+</IfModule>
+
+# URL から index.py を隠す（mod_rewrite が使えない場合はこのブロックを削除し、
+# https://example.jp/lost/index.py/ でアクセスしてください）
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # RewriteBase /lost/    ← サブディレクトリに置いて動かない場合はコメントを外して調整
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.py/$1 [QSA,L]
+</IfModule>
+
+# 静的ファイルはブラウザにキャッシュさせる
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
+    ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>

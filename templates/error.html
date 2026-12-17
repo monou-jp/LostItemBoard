@@ -1,0 +1,18 @@
+{% extends "auth_base.html" if not current_user else "base.html" %}
+{% block title %}エラー {{ code }}{% endblock %}
+{% block heading %}エラー{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:640px">
+  <div class="panel-body">
+    <h1 class="h4">
+      {% if code == 404 %}ページが見つかりません
+      {% elif code == 403 %}この操作はできません
+      {% elif code == 405 %}この方法では操作できません
+      {% elif code == 413 %}送信データが大きすぎます
+      {% else %}システムエラーが発生しました{% endif %}
+    </h1>
+    {% if detail %}<p class="mb-3" style="white-space:pre-wrap">{{ detail }}</p>{% elif code == 500 %}<p>時間をおいてもう一度お試しください。繰り返す場合は管理者に連絡してください。</p>{% endif %}
+    <a class="btn btn-outline-secondary" href="{{ url('/') }}">ホームへ戻る</a>
+  </div>
+</div>
+{% endblock %}

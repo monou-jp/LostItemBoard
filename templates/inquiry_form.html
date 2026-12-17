@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}問い合わせを登録{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>問い合わせを登録</h1><p class="lead-sub">電話や窓口で「落とし物をした」と相談を受けたときに入力します。</p></div></div>
+{{ m.errors_box(errors) }}
+<form class="panel" method="post" action="{{ url('/inquiries/new') }}" style="max-width:760px">
+  {{ m.csrf() }}
+  <section class="form-section">
+    <div class="row g-3">
+      <div class="col-12">
+        <span class="form-label d-block">受付方法</span>
+        <div class="choice-grid">
+          {% for k, label in C.INQUIRY_CHANNELS.items() if k != 'web' %}
+          <input type="radio" class="btn-check" name="channel" id="ch-{{ k }}" value="{{ k }}" {% if data.channel == k %}checked{% endif %}>
+          <label class="btn btn-outline-secondary btn-sm" for="ch-{{ k }}">{{ label }}</label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label" for="category">カテゴリ</label>
+        <select class="form-select" id="category" name="category"><option value="">不明</option>
+          {% for c in categories %}<option value="{{ c.id }}" {% if data.category == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="lost_on">なくした日</label>
+        <input class="form-control" type="date" id="lost_on" name="lost_on" value="{{ data.lost_on }}" max="{{ today.isoformat() }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="lost_place">なくした場所</label>
+        <input class="form-control" id="lost_place" name="lost_place" value="{{ data.lost_place }}" maxlength="100" placeholder="例: 2階の待合">
+      </div>
+      <div class="col-12">
+        <label class="form-label required" for="description">なくした物の特徴</label>
+        <textarea class="form-control" id="description" name="description" rows="3" maxlength="1000" required>{{ data.description }}</textarea>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="contact">連絡先</label>
+        <input class="form-control" id="contact" name="contact" value="{{ data.contact }}" maxlength="300" placeholder="折り返しが必要な場合のみ">
+        <div class="form-text">完了後 {{ config.inquiry_contact_retention_days }}日で自動的に消去されます。</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="staff_note">対応メモ</label>
+        <textarea class="form-control" id="staff_note" name="staff_note" rows="2" maxlength="1000">{{ data.staff_note }}</textarea>
+      </div>
+    </div>
+  </section>
+  <div class="form-actions">
+    <a class="btn btn-link text-secondary me-auto" href="{{ url('/inquiries') }}">キャンセル</a>
+    <button class="btn btn-primary" type="submit">登録して候補を探す</button>
+  </div>
+</form>
+{% endblock %}

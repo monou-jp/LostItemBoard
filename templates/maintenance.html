@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}バックアップ{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>バックアップと保守</h1></div></div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <section class="panel">
+      <div class="panel-head"><h2>データベースのバックアップ</h2></div>
+      <div class="panel-body">
+        <p>現在のデータベース: <span class="num">{{ '%.1f'|format(db_size / 1024 / 1024) }} MB</span> ・ 写真 {{ photo_count }}枚</p>
+        {% if settings.demo_mode %}
+        <p class="text-secondary small">デモ環境ではダウンロードできません。</p>
+        {% else %}
+        <a class="btn btn-primary" href="{{ url('/settings/backup.db') }}"><i class="bi bi-download me-1"></i>今すぐダウンロード</a>
+        {% endif %}
+        <p class="small text-secondary mt-3 mb-0">写真はデータ保存フォルダの <code>uploads</code> にあります。サーバーで定期的にバックアップする場合は <code>python manage.py backup</code> を cron やタスクスケジューラに登録してください。</p>
+      </div>
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="panel">
+      <div class="panel-head"><h2>保持期限を過ぎたデータの削除</h2></div>
+      <div class="panel-body">
+        <p class="small">問い合わせの連絡先・処理済み物品の連絡先メモ（完了後 {{ config.inquiry_contact_retention_days or '—' }}日）と、処理済み物品の写真（{{ config.purge_closed_after_days or '削除しない' }}{{ '日' if config.purge_closed_after_days }}）を削除します。誰かがホーム画面を開いたときにも1日1回自動で実行されます。</p>
+        {% if config.last_purge_at %}<p class="small text-secondary">前回の実行: {{ config.last_purge_at|dt }}</p>{% endif %}
+        <form method="post" action="{{ url('/settings/purge') }}" data-confirm="保持期限を過ぎたデータを削除します。よろしいですか？">{{ m.csrf() }}<button class="btn btn-outline-danger" type="submit">今すぐ実行</button></form>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>動作環境</h2></div>
+      <div class="panel-body small">
+        <dl class="dl-grid mb-0">
+          <dt>バージョン</dt><dd>{{ VERSION }}</dd>
+          <dt>動作モード</dt><dd>{{ runtime }}</dd>
+          <dt>データ保存先</dt><dd class="text-break"><code>{{ settings.data_dir }}</code></dd>
+          <dt>通知メール</dt><dd>{{ '有効（' ~ settings.mail_to ~ '）' if settings.mail_enabled else '無効（config.ini で設定）' }}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

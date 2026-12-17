@@ -1,0 +1,38 @@
+{% extends "print/base.html" %}
+{% block title %}警察提出用 拾得物件一覧{% endblock %}
+{% block hint %}A4横向きで印刷してください。正式な提出書は所轄警察署の様式に従い、この一覧は添付資料としてお使いください。{% endblock %}
+{% block style %}
+@page { size: A4 landscape; margin: 10mm; }
+.p-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 4mm; }
+table.grid td, table.grid th { font-size: 9pt; }
+{% endblock %}
+{% block content %}
+<div class="sheet landscape">
+  <div class="p-head">
+    <div><h1>拾得物件一覧（警察提出用）</h1><div class="muted">施設名: {{ config.facility_name }}　{{ config.print_header_text or '' }}</div></div>
+    <div>提出日　　　年　　月　　日　　担当者 <span class="sign"></span></div>
+  </div>
+  <table class="grid">
+    <thead><tr>
+      <th>No</th><th>管理番号</th><th>拾得日時</th><th>拾得場所</th><th>物件の種類・特徴</th><th>現金</th><th>拾得者</th><th>拾得者の権利</th><th>施設の権利</th><th>受理番号</th>
+    </tr></thead>
+    <tbody>
+    {% for i in items %}
+    <tr>
+      <td class="num">{{ loop.index }}</td>
+      <td class="num" style="white-space:nowrap">{{ i.control_no }}</td>
+      <td class="num" style="white-space:nowrap">{{ i.found_on|date }}<br>{{ i.found_time or '' }}</td>
+      <td>{{ i.found_location.name }}{% if i.found_location_detail %}<br><span class="small">{{ i.found_location_detail }}</span>{% endif %}</td>
+      <td><strong>{{ i.title }}</strong>（{{ i.category.name }}）{% if i.description %}<br><span class="small">{{ i.description }}</span>{% endif %}</td>
+      <td class="num" style="white-space:nowrap">{{ i.cash_amount|yen if i.cash_amount is not none else '' }}</td>
+      <td>{{ C.FINDER_TYPES.get(i.finder_type) }}</td>
+      <td class="small">{{ C.FINDER_RIGHTS.get(i.finder_rights) }}</td>
+      <td class="small">主張する・しない</td>
+      <td class="num">{{ i.police_receipt_no or '' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted" style="margin-top:3mm">計 {{ items|length }}件 ・ 現金合計 {{ (items|map(attribute='cash_amount')|select('number')|sum)|yen }} ・ 印刷日 {{ today|date }}</p>
+</div>
+{% endblock %}

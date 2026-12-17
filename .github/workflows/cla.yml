@@ -1,0 +1,40 @@
+# コントリビューターライセンス契約（CLA.md）への同意を Pull Request ごとに確認・記録する。
+#
+# 初回のみ: リポジトリに `cla-signatures` ブランチを作成してください（保護しないこと）。
+#   git switch --orphan cla-signatures && git commit --allow-empty -m "CLA signatures" && git push origin cla-signatures
+# 同意の記録は cla-signatures ブランチの signatures/cla.json に保存されます。
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    runs-on: ubuntu-latest
+    steps:
+      - name: CLA Assistant
+        if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA') || github.event_name == 'pull_request_target'
+        # PR のコードはチェックアウトしない（pull_request_target でも安全）
+        uses: contributor-assistant/github-action@v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-signatures: "signatures/cla.json"
+          path-to-document: "https://github.com/monou-jp/LostItemBoard/blob/main/CLA.md"
+          branch: "cla-signatures"
+          allowlist: "monou-jp,dependabot[bot]"
+          custom-notsigned-prcomment: |
+            ご協力ありがとうございます。LostItemBoard は AGPL-3.0-or-later と商用ライセンスの**デュアルライセンス**で提供しているため、取り込みの前に [コントリビューターライセンス契約（CLA）](https://github.com/monou-jp/LostItemBoard/blob/main/CLA.md) への同意をお願いしています。
+            内容を確認のうえ、同意いただける場合はこの Pull Request に次の一文をそのままコメントしてください（1回のみ・以後の PR では不要です）。
+
+            Thank you for your contribution. Because this project is dual-licensed (AGPL-3.0-or-later and a commercial license), we ask contributors to sign our [Contributor License Agreement](https://github.com/monou-jp/LostItemBoard/blob/main/CLA.md). Please read it and, if you agree, post the following sentence as a comment:
+          custom-allsigned-prcomment: "CLA への同意を確認しました。ありがとうございます。 / All contributors have signed the CLA."

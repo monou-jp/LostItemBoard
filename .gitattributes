@@ -1,0 +1,16 @@
+# 改行は LF に統一（CGI の index.py は CRLF だと shebang が壊れて 500 エラーになる）
+* text=auto eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.ini text eol=lf
+.htaccess text eol=lf
+
+*.webp binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.db binary

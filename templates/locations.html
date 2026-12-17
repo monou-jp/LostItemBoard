@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}場所{% endblock %}
+{% macro fields(l=None) -%}
+<div class="row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label">名称</label><input class="form-control form-control-sm" name="name" value="{{ l.name if l }}" maxlength="50" required></div>
+  <div class="col-4 col-md-1"><label class="form-label">並び順</label><input class="form-control form-control-sm num" type="number" name="sort_order" value="{{ l.sort_order if l else 0 }}"></div>
+  <div class="col-8 col-md-4 small">
+    <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="is_found" value="1" id="f{{ l.id if l else 'n' }}" {% if not l or l.is_found %}checked{% endif %}><label class="form-check-label" for="f{{ l.id if l else 'n' }}">発見場所</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="is_storage" value="1" id="s{{ l.id if l else 'n' }}" {% if l and l.is_storage %}checked{% endif %}><label class="form-check-label" for="s{{ l.id if l else 'n' }}">保管場所</label></div>
+  </div>
+  <div class="col-md-3 text-end">{{ caller() }}</div>
+</div>
+{%- endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>場所</h1><p class="lead-sub">「発見場所」は落とし物が見つかった場所、「保管場所」は預かっている場所です。両方にチェックもできます。</p></div></div>
+<section class="panel mb-3">
+  <div class="panel-head"><h2>追加</h2></div>
+  <form class="panel-body" method="post" action="{{ url('/settings/locations') }}">{{ m.csrf() }}<input type="hidden" name="action" value="add">
+    {% call fields() %}<button class="btn btn-sm btn-primary" type="submit">追加</button>{% endcall %}
+  </form>
+</section>
+<section class="panel">
+  {% for l in locations %}
+  <div class="panel-body border-top {{ 'opacity-50' if not l.is_active }}">
+    <form method="post" action="{{ url('/settings/locations') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ l.id }}">
+      {% call fields(l) %}
+        <button class="btn btn-sm btn-outline-primary" type="submit" name="action" value="update">保存</button>
+        <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="toggle" formnovalidate>{{ '無効にする' if l.is_active else '有効にする' }}</button>
+      {% endcall %}
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

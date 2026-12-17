@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LostItemBoard｜施設の忘れ物・落とし物管理（オープンソース）</title>
+<meta name="description" content="病院・介護施設・オフィス・学校などの受付に届いた忘れ物・落とし物を、登録から返却・警察提出まで管理するオープンソースのWebシステム。CGIでも動作。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f5f7f6; --surface: #fff; --ink: #1f2a30; --ink-2: #4b5a62; --ink-3: #75848c; --line: #dde3e1;
+  --side: #22313a; --accent: #0f6e6a; --tag: #ecdcae; --tag-edge: #c9b47a; --tag-ink: #3a3220;
+  --over: #b42318; --soon: #b45309;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif; font-size: 16px; line-height: 1.85; }
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--accent); text-underline-offset: .2em; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.num { font-family: "BIZ UDGothic", Consolas, monospace; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid rgba(15,110,106,.45); outline-offset: 2px; }
+
+/* header */
+.top { background: var(--side); color: #fff; }
+.top .wrap { display: flex; align-items: center; gap: 1rem; height: 60px; }
+.brand { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; }
+.top nav { margin-left: auto; display: flex; gap: 1.2rem; font-size: .9rem; }
+.top nav a { color: #c9d4d8; text-decoration: none; }
+.top nav a:hover { color: #fff; }
+@media (max-width: 720px) { .top nav a:not(.gh) { display: none; } }
+
+/* hero */
+.hero { padding: 64px 0 0; overflow: hidden; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 48px; align-items: center; }
+.tag-big { display: inline-flex; align-items: center; position: relative; background: var(--tag); color: var(--tag-ink); border: 1px solid var(--tag-edge); font-family: "BIZ UDGothic", Consolas, monospace; font-weight: 700; font-size: 1.05rem; padding: .35rem .9rem .35rem 2.1rem; clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%); border-radius: 0 4px 4px 0; }
+.tag-big::before { content: ""; position: absolute; left: 14px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--tag-edge); }
+.hero h1 { font-size: clamp(1.75rem, 3.3vw, 2.45rem); word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; margin: 1.2rem 0 1rem; letter-spacing: .01em; }
+.hero p.lead { font-size: 1.08rem; color: var(--ink-2); margin: 0 0 1.8rem; max-width: 34em; }
+.btns { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: .4rem; padding: .8rem 1.4rem; border-radius: 6px; font-weight: 700; text-decoration: none; border: 1px solid var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #0a5a57; }
+.btn-ghost { color: var(--accent); background: #fff; }
+.note { font-size: .84rem; color: var(--ink-3); margin-top: .9rem; }
+.shot { border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(31, 42, 48, .16); background: #fff; }
+.hero-shot { transform: translateY(24px); }
+@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } .hero-shot { transform: none; } }
+
+/* flow */
+section { padding: 88px 0; }
+.sec-head { max-width: 40em; margin-bottom: 2.2rem; }
+.sec-head h2 { word-break: keep-all; overflow-wrap: anywhere; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.4; margin: 0 0 .6rem; }
+.sec-head p { color: var(--ink-2); margin: 0; }
+.flow { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.step { padding: 1.4rem 1.3rem 1.5rem; border-left: 1px solid var(--line); }
+.step:first-child { border-left: 0; }
+.step .n { font-family: "BIZ UDGothic", monospace; font-weight: 700; color: var(--accent); font-size: .9rem; }
+.step h3 { font-size: 1.12rem; margin: .3rem 0 .5rem; }
+.step p { font-size: .92rem; color: var(--ink-2); margin: 0; }
+.step .ends { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .7rem; }
+.pill { font-size: .78rem; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; padding: 0 .55rem; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } .step:nth-child(3) { border-left: 0; } .step:nth-child(n+3) { border-top: 1px solid var(--line); } }
+@media (max-width: 520px) { .steps { grid-template-columns: 1fr; } .step { border-left: 0; } .step + .step { border-top: 1px solid var(--line); } }
+
+/* features */
+.feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; margin-bottom: 80px; }
+.feature:last-child { margin-bottom: 0; }
+.feature.rev { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.feature.rev .text { order: 2; }
+.feature h3 { font-size: 1.45rem; line-height: 1.45; margin: 0 0 .8rem; }
+.feature p { color: var(--ink-2); margin: 0 0 .8rem; }
+.feature ul { padding-left: 1.2em; margin: 0; color: var(--ink-2); font-size: .95rem; }
+.feature li { margin-bottom: .3rem; }
+.phones { display: flex; gap: 20px; justify-content: center; }
+.phones img { width: min(46%, 260px); border-radius: 18px; border: 6px solid var(--side); box-shadow: 0 14px 40px rgba(31,42,48,.18); }
+@media (max-width: 860px) { .feature, .feature.rev { grid-template-columns: 1fr; gap: 24px; } .feature.rev .text { order: 0; } }
+
+/* others */
+.others { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.others > div { padding: 1.3rem 1.4rem; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.others > div:nth-child(-n+3) { border-top: 0; }
+.others > div:nth-child(3n+1) { border-left: 0; }
+.others h4 { margin: 0 0 .3rem; font-size: 1rem; }
+.others p { margin: 0; font-size: .9rem; color: var(--ink-2); }
+@media (max-width: 860px) { .others { grid-template-columns: 1fr; } .others > div { border-left: 0 !important; border-top: 1px solid var(--line) !important; } .others > div:first-child { border-top: 0 !important; } }
+
+/* law */
+.law { background: var(--side); color: #dbe4e7; }
+.law .sec-head h2 { color: #fff; }
+.law .sec-head p { color: #b8c6cb; }
+.law-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.law-grid h3 { color: #fff; font-size: 1.05rem; margin: 0 0 .4rem; }
+.law-grid p { margin: 0; font-size: .93rem; }
+.law small { display: block; margin-top: 2rem; color: #95a7ae; font-size: .82rem; }
+@media (max-width: 860px) { .law-grid { grid-template-columns: 1fr; } }
+
+/* setup */
+.setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.6rem; }
+.card h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
+.card p { color: var(--ink-2); font-size: .94rem; }
+pre { background: #1d272d; color: #e6eef0; padding: 1rem 1.1rem; border-radius: 6px; overflow-x: auto; font-size: .85rem; line-height: 1.6; margin: .8rem 0 0; }
+code { font-family: "BIZ UDGothic", Consolas, monospace; }
+table.cmp { width: 100%; border-collapse: collapse; margin-top: 28px; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: .93rem; }
+table.cmp th, table.cmp td { padding: .7rem 1rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.cmp thead th { background: #f0f4f3; border-top: 0; }
+.setup-grid > * { min-width: 0; }
+@media (max-width: 860px) { .setup-grid { grid-template-columns: 1fr; } }
+
+/* contact */
+.contact { background: var(--surface); border-top: 1px solid var(--line); }
+.contact-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; align-items: start; }
+.contact dl { margin: 0; display: grid; grid-template-columns: 7em 1fr; row-gap: .5rem; font-size: .94rem; }
+.contact dt { color: var(--ink-3); }
+.contact dd { margin: 0; }
+@media (max-width: 860px) { .contact-grid { grid-template-columns: 1fr; } }
+footer { padding: 28px 0 40px; font-size: .84rem; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 4h17a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H10L3 16z" fill="#ecdcae" stroke="#c9b47a" stroke-width="1.5"/><circle cx="10" cy="16" r="2.3" fill="#22313a"/><path d="M15 12h9M15 16h9M15 20h6" stroke="#3a3220" stroke-width="2" stroke-linecap="round"/></svg>
+      LostItemBoard
+    </a>
+    <nav>
+      <a href="#flow">使い方</a><a href="#features">機能</a><a href="#law">遺失物法</a><a href="#setup">導入</a><a href="#contact">開発元</a>
+      <a class="gh" href="https://github.com/monou-jp/LostItemBoard">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="tag-big">26-0012</span>
+      <h1>受付に届いた落とし物を、<br>札一枚から返却まで。</h1>
+      <p class="lead">病院・介護施設、オフィス、学校などの受付で使う、忘れ物・落とし物の管理システムです。管理番号の札を付けて保管し、警察への提出期限を見落とさず、持ち主に確実に返す。紙の台帳でやっていたことを、そのまま画面に移しました。</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="https://liboard.monou.jp/">デモを触ってみる</a>
+        <a class="btn btn-ghost" href="https://github.com/monou-jp/LostItemBoard">ソースコード（AGPL-3.0-or-later）</a>
+      </div>
+      <p class="note">デモはレンタルサーバー上の CGI で動いています。数時間ごとにサンプルデータへ戻ります。</p>
+    </div>
+    <img class="shot hero-shot" src="./asset/img/ss_dashboard.webp" width="1280" height="800" alt="ホーム画面。警察への提出期限が近い物、承認待ち、新しい問い合わせが並ぶ">
+  </div>
+</section>
+
+<section class="flow" id="flow">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>落とし物が辿る4つの段階を、そのまま画面に</h2>
+      <p>受付の職員が迷わないよう、画面は「いま何をすべきか」の順に並べています。</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><h3>届く</h3><p>スマホのカメラで撮って登録。管理番号が自動で付き、その場でラベルや荷札を印刷できます。</p></div>
+      <div class="step"><span class="n">2</span><h3>保管する</h3><p>保管場所と移動の履歴を記録。警察への提出期限と施設の保管期限を自動で計算します。</p></div>
+      <div class="step"><span class="n">3</span><h3>問い合わせを受ける</h3><p>「黒いスマホを落とした」と電話があれば、保管中の物から候補を自動で探します。</p></div>
+      <div class="step"><span class="n">4</span><h3>手放す</h3><p>結果を記録して完了。</p>
+        <div class="ends"><span class="pill" style="color:#2f7d32">返却</span><span class="pill" style="color:#3f4fa8">警察提出</span><span class="pill" style="color:#6b7280">廃棄</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="feature">
+      <div class="text">
+        <h3>期限が近い物が、いちばん上に出てくる</h3>
+        <p>一覧は期限で色分けし、超過した物には赤い帯が付きます。複数選んで、ラベル印刷・警察提出用一覧の印刷・保管場所の移動をまとめて行えます。</p>
+        <ul><li>キーワード・カテゴリ・期間・保管場所で検索</li><li>現金入り・貴重品カテゴリは自動で貴重品扱い</li><li>CSV出力（Excelでそのまま開けます）</li></ul>
+      </div>
+      <img class="shot" src="./asset/img/ss_items.webp" width="1280" height="800" alt="物品一覧。管理番号の札、状態、期限の表示" loading="lazy">
+    </div>
+    <div class="feature rev">
+      <div class="text">
+        <h3>問い合わせと保管中の物を、自動で突き合わせる</h3>
+        <p>なくした日・場所・カテゴリ・特徴の言葉から一致度を計算し、候補を並べます。あとから届いた物の画面にも「関連しそうな問い合わせ」が出るので、連絡漏れを防げます。</p>
+        <ul><li>電話・窓口・公開ページからの問い合わせを一元管理</li><li>連絡先は対応完了から一定日数で自動消去</li></ul>
+      </div>
+      <img class="shot" src="./asset/img/ss_inquiry.webp" width="1280" height="800" alt="問い合わせの画面。保管中の候補と一致度" loading="lazy">
+    </div>
+    <div class="feature">
+      <div class="text">
+        <h3>受付のスマホで登録、来訪者は自分のスマホで探す</h3>
+        <p>登録画面はスマートフォンで片手操作できる作りです。写真は保存時に縮小し、位置情報などの撮影情報を取り除きます。</p>
+        <p>公開ページ（任意）を使うと、来訪者がログインなしで落とし物を探せます。貴重品は品名を伏せてカテゴリだけを表示。受付に貼るQRコード付きポスターも印刷できます。</p>
+      </div>
+      <div class="phones">
+        <img src="./asset/img/ss_mobile_new.webp" width="390" height="780" alt="スマートフォンの登録画面" loading="lazy">
+        <img src="./asset/img/ss_mobile_public.webp" width="390" height="780" alt="来訪者向けの公開ページ" loading="lazy">
+      </div>
+    </div>
+    <div class="feature rev">
+      <div class="text">
+        <h3>紙が必要な場面は、紙で出す</h3>
+        <p>持ち主の氏名や署名は、システムに入れずに印刷した受領書へ。警察に持っていく一覧、物品に付けるラベル、保管用の管理票も用意しています。</p>
+        <ul><li>ラベル: 62×29mm／62×100mm 荷札型／A4 12面シール</li><li>警察提出用 拾得物件一覧（A4横・現金合計つき）</li><li>受領書・管理票（QRコード入り）</li></ul>
+      </div>
+      <img class="shot" src="./asset/img/ss_police.webp" width="1280" height="800" alt="警察提出用の拾得物件一覧の印刷画面" loading="lazy">
+    </div>
+
+    <div class="others">
+      <div><h4>権限と承認</h4><p>管理者・承認者・職員の3段階。廃棄（任意で警察提出も）は承認制にできます。</p></div>
+      <div><h4>操作ログ</h4><p>誰が・いつ・何をしたかを記録し、CSVで出力できます。</p></div>
+      <div><h4>集計</h4><p>月別・カテゴリ別・場所別の件数、返却率。委員会や会議の資料に。</p></div>
+      <div><h4>外部に頼らない</h4><p>データは SQLite ファイル1つ。画面部品も同梱で、インターネットに出られない院内LANでも表示が崩れません。</p></div>
+      <div><h4>施設の種類に合わせた初期設定</h4><p>医療機関・オフィス／商業施設・学校／公共施設から選ぶと、カテゴリと場所が入った状態で始まります。</p></div>
+      <div><h4>バックアップ</h4><p>画面からDBをダウンロード。コマンドでの定期バックアップにも対応。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="law" id="law">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>遺失物法の「1週間」を、画面が覚えておく</h2>
+      <p>施設で拾われた物は、原則として拾得から1週間以内に警察署へ提出するか、持ち主へ返します。忙しい受付で日付を数え続けなくて済むようにしました。</p>
+    </div>
+    <div class="law-grid">
+      <div><h3>提出期限の自動計算</h3><p>発見日から期限を出し、近づくとホームと一覧で警告します。日数と対象カテゴリは施設の運用に合わせて変更できます。</p></div>
+      <div><h3>提出に必要な項目</h3><p>拾得日時・場所・特徴・現金の額・拾得者の区分と権利（報労金・所有権）を登録時に記録します。</p></div>
+      <div><h3>提出後の記録</h3><p>提出済みにする際に警察の受理番号を残せます。持ち主から問い合わせがあっても、どこにあるか答えられます。</p></div>
+    </div>
+    <small>実際の運用（特例施設占有者に当たるか、提出の方法など）は所轄の警察署にご確認ください。印刷する一覧は提出書の添付資料としての利用を想定しています。</small>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>院内サーバーでも、既存の Apache でも</h2>
+      <p>Python 3.8 以上が動けば導入できます。CGI でもすべての機能が使えます。</p>
+    </div>
+    <div class="setup-grid">
+      <div class="card">
+        <h3>院内・社内のサーバー（WSGI）</h3>
+        <p>常駐させて速く動かす方法です。利用者が多い施設に。</p>
+<pre><code>pip install -r requirements.txt
+pip install waitress
+waitress-serve --listen=0.0.0.0:8088 wsgi:application</code></pre>
+      </div>
+      <div class="card">
+        <h3>既存の Apache・レンタルサーバー（CGI）</h3>
+        <p>フォルダを置いて <code>index.py</code> に実行権限を付けるだけ。必要な <code>.htaccess</code> は同梱しています。</p>
+<pre><code>pip3 install --user -r requirements.txt
+chmod 755 index.py
+# https://example.jp/lost/ を開くと初期設定画面</code></pre>
+      </div>
+    </div>
+    <table class="cmp">
+      <thead><tr><th></th><th>WSGI</th><th>CGI</th></tr></thead>
+      <tbody>
+        <tr><th>応答速度</th><td>速い（常駐）</td><td>1回ごとに起動（目安 0.2〜0.4秒）</td></tr>
+        <tr><th>使える機能</th><td>すべて</td><td>すべて（定期処理はアクセス時に自動実行）</td></tr>
+        <tr><th>向いている場所</th><td>院内サーバー、利用者の多い施設</td><td>既存の Apache、レンタルサーバー、小〜中規模</td></tr>
+      </tbody>
+    </table>
+    <p class="note">詳しい手順は <a href="https://github.com/monou-jp/LostItemBoard#readme">README</a> をご覧ください。</p>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap contact-grid">
+    <div class="sec-head" style="margin:0">
+      <h2>自施設向けの調整や設置もお手伝いします</h2>
+      <p>LostItemBoard は門王（もんおう）が開発しているオープンソースソフトウェアです。病院の情報システム管理に約10年携わった経験をもとに、施設の現場で使える業務システムを作っています。項目の追加、院内システムとの連携、サーバーへの設置などはご相談ください。</p>
+      <div class="btns" style="margin-top:1.4rem"><a class="btn btn-primary" href="https://monou.jp/">門王のサイトへ</a></div>
+    </div>
+    <dl>
+      <dt>ライセンス</dt><dd>AGPL-3.0-or-later（商用ライセンスもあり）</dd>
+      <dt>動作環境</dt><dd>Python 3.8以上 / SQLite</dd>
+      <dt>使用技術</dt><dd>Bottle, Peewee, Jinja2, Bootstrap</dd>
+      <dt>動作形態</dt><dd>WSGI・CGI（Apache）</dd>
+      <dt>デモ</dt><dd><a href="https://liboard.monou.jp/">liboard.monou.jp</a>（CGI）</dd>
+    </dl>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">© 門王 monou.jp ・ LostItemBoard</div></footer>
+</body>
+</html>

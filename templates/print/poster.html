@@ -1,0 +1,24 @@
+{% extends "print/base.html" %}
+{% block title %}掲示用ポスター{% endblock %}
+{% block hint %}A4縦で印刷し、受付や待合に掲示してください。{% endblock %}
+{% block style %}
+@page { size: A4; margin: 0; }
+.poster { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24mm 18mm; }
+.poster .tagmark { width: 34mm; height: 34mm; }
+.poster h1 { font-size: 34pt; margin: 8mm 0 4mm; letter-spacing: .05em; }
+.poster p.lead { font-size: 15pt; margin: 0 0 12mm; }
+.poster .qr { width: 80mm; height: 80mm; border: 1px solid #ccc; padding: 4mm; }
+.poster .qr img { width: 100%; height: 100%; }
+.poster .url { margin-top: 5mm; font-size: 10pt; word-break: break-all; }
+.poster .foot { margin-top: auto; font-size: 13pt; padding-top: 14mm; }
+{% endblock %}
+{% block content %}
+<div class="sheet poster">
+  <svg class="tagmark" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 4h17a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H10L3 16z" fill="#ecdcae" stroke="#8a7440" stroke-width="1"/><circle cx="10" cy="16" r="2.3" fill="#22313a"/><path d="M15 12h9M15 16h9M15 20h6" stroke="#3a3220" stroke-width="2" stroke-linecap="round"/></svg>
+  <h1>落とし物をお探しの方へ</h1>
+  <p class="lead">{{ config.facility_name }}でお預かりしている落とし物を<br>スマートフォンで確認できます。</p>
+  <div class="qr"><img src="{{ url('/qr/public.svg') }}" alt="公開ページのQRコード"></div>
+  <div class="url num">{{ public_url }}</div>
+  <div class="foot">お問い合わせ：{{ config.public_contact_text }}</div>
+</div>
+{% endblock %}

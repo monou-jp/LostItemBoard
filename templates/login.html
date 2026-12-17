@@ -1,0 +1,39 @@
+{% extends "auth_base.html" %}
+{% block title %}ログイン{% endblock %}
+{% block heading %}ログイン{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-body">
+    {% if error %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url('/login') }}" class="login-form">
+      {{ m.csrf() }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="mb-3">
+        <label class="form-label" for="username">ユーザー名</label>
+        <input class="form-control form-control-lg" id="username" name="username" value="{{ username }}" autocomplete="username" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">パスワード</label>
+        <input class="form-control form-control-lg" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary btn-lg w-100" type="submit">ログイン</button>
+    </form>
+  </div>
+</div>
+{% if settings.demo_mode %}
+<div class="panel mt-3 demo-accounts">
+  <div class="panel-body">
+    <div class="fw-bold mb-2">デモ用アカウント（クリックでログイン）</div>
+    <form class="login-form d-grid gap-2" method="post" action="{{ url('/login') }}">
+      {{ m.csrf() }}<input type="hidden" name="username"><input type="hidden" name="password">
+      {% for u, pw, role, name in demo_users %}
+      <button type="button" class="btn btn-outline-secondary text-start" data-demo-login data-user="{{ u }}" data-pass="{{ pw }}">
+        <span class="fw-bold">{{ C.ROLES[role] }}</span> <span class="small">{{ u }} / {{ pw }}</span>
+      </button>
+      {% endfor %}
+    </form>
+    <p class="small text-secondary mt-2 mb-0">管理者はすべての設定、承認者は廃棄・警察提出の承認、職員は登録と返却ができます。</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

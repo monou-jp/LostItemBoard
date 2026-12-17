@@ -1,0 +1,31 @@
+{% extends "public/base.html" %}
+{% block title %}落とし物のお問い合わせ{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="small" href="{{ url('/public') }}"><i class="bi bi-arrow-left"></i> 落とし物の一覧へ</a></p>
+<h2 class="h4 fw-bold">落とし物のお問い合わせ</h2>
+<p>なくした物の特徴をお知らせください。担当者が確認してご連絡します。</p>
+{{ m.errors_box(errors) }}
+<form class="panel" method="post" action="{{ url('/public/inquiry') }}" style="max-width:720px">
+  {{ m.csrf() }}
+  <input type="hidden" name="form_stamp" value="{{ form_stamp }}">
+  <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Webサイト<input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <section class="form-section">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="category">種類</label>
+        <select class="form-select" id="category" name="category"><option value="">わからない</option>
+          {% for c in categories %}<option value="{{ c.id }}" {% if data.category == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label" for="lost_on">なくした日</label><input class="form-control" type="date" id="lost_on" name="lost_on" value="{{ data.lost_on }}" max="{{ today.isoformat() }}"></div>
+      <div class="col-12"><label class="form-label" for="lost_place">なくした場所（わかる範囲で）</label><input class="form-control" id="lost_place" name="lost_place" value="{{ data.lost_place }}" maxlength="100"></div>
+      <div class="col-12"><label class="form-label required" for="description">なくした物の特徴</label>
+        <textarea class="form-control" id="description" name="description" rows="4" maxlength="1000" required placeholder="例: 紺色の折りたたみ傘。持ち手に白いテープ。">{{ data.description }}</textarea></div>
+      <div class="col-12"><label class="form-label required" for="contact">ご連絡先（お名前と電話番号またはメールアドレス）</label>
+        <input class="form-control" id="contact" name="contact" value="{{ data.contact }}" maxlength="300" required></div>
+      <div class="col-12"><div class="form-check">
+        <input class="form-check-input" type="checkbox" id="agree" name="agree" value="1" {% if data.agree %}checked{% endif %} required>
+        <label class="form-check-label" for="agree">ご連絡先は落とし物の確認のためだけに使い、対応完了後{{ config.inquiry_contact_retention_days }}日で消去します。これに同意します。</label>
+      </div></div>
+    </div>
+  </section>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">送信する</button></div>
+</form>
+{% endblock %}

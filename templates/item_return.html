@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}返却の登録{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ m.tag(item) }} 返却の登録</h1><p class="lead-sub">{{ item.title }} ・ {{ item.category.name }} ・ 保管場所 {{ item.storage_location.name }}</p></div></div>
+{{ m.errors_box(errors) }}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form class="panel" method="post" action="{{ url('/items/%d/return'|format(item.id)) }}">
+      {{ m.csrf() }}
+      <section class="form-section">
+        <h2>持ち主の確認</h2>
+        <p class="small text-secondary">特徴を先に聞き取ってから現物と照合し、本人確認書類で確認してください。氏名・住所などは記録せず、印刷した受領書に記入してもらいます。</p>
+        <span class="form-label d-block required">本人確認の方法</span>
+        <div class="choice-grid mb-2">
+          {% for v in C.VERIFY_METHODS %}
+          <input type="radio" class="btn-check" name="return_verification" id="vm-{{ loop.index }}" value="{{ v }}" {% if data.return_verification == v %}checked{% endif %} required>
+          <label class="btn btn-outline-secondary btn-sm" for="vm-{{ loop.index }}">{{ v }}</label>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="form-section">
+        <div class="row g-3">
+          <div class="col-7 col-md-4"><label class="form-label" for="returned_on">返却日</label><input class="form-control" type="date" id="returned_on" name="returned_on" value="{{ data.returned_on }}"></div>
+          <div class="col-5 col-md-3"><label class="form-label" for="returned_time">時刻</label><input class="form-control" type="time" id="returned_time" name="returned_time" value="{{ data.returned_time }}"></div>
+          <div class="col-12"><label class="form-label" for="return_note">メモ</label><input class="form-control" id="return_note" name="return_note" maxlength="500" value="{{ data.return_note }}" placeholder="例: ご家族が代理で受け取り"></div>
+          {% if config.enable_print_views %}
+          <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="print_receipt" name="print_receipt" value="1" checked><label class="form-check-label" for="print_receipt">登録後に受領書を印刷する</label></div></div>
+          {% endif %}
+        </div>
+      </section>
+      <div class="form-actions">
+        <a class="btn btn-link text-secondary me-auto" href="{{ url('/items/%d'|format(item.id)) }}">キャンセル</a>
+        <button class="btn btn-success" type="submit"><i class="bi bi-person-check me-1"></i>返却を登録</button>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <section class="panel">
+      <div class="panel-head"><h2>照合用の情報</h2></div>
+      <div class="panel-body small">
+        <dl class="dl-grid">
+          <dt>発見</dt><dd>{{ item.found_on|date_w }} {{ item.found_time or '' }}<br>{{ item.found_location.name }}{% if item.found_location_detail %}（{{ item.found_location_detail }}）{% endif %}</dd>
+          <dt>特徴</dt><dd style="white-space:pre-wrap">{{ item.description or '—' }}</dd>
+          {% if item.cash_amount is not none %}<dt>現金</dt><dd class="num">{{ item.cash_amount|yen }}</dd>{% endif %}
+        </dl>
+        <p class="text-secondary mb-0 mt-2">現金の金額や中身は、持ち主に先に言ってもらってから照合すると確実です。</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

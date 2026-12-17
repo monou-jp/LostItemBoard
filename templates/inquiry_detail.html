@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}問い合わせ #{{ inq.id }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="small text-secondary" href="{{ url('/inquiries') }}"><i class="bi bi-arrow-left"></i> 問い合わせ一覧へ</a></p>
+<div class="page-head">
+  <div><h1>問い合わせ #{{ inq.id }}</h1>
+    <p class="lead-sub">{{ inq.created_at|dt }} ・ {{ C.INQUIRY_CHANNELS[inq.channel] }}で受付 ・ <span class="st st-{{ C.INQUIRY_STATUS[inq.status].color }}">{{ C.INQUIRY_STATUS[inq.status].label }}</span></p></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <section class="panel">
+      <div class="panel-head"><h2>届出の内容</h2></div>
+      <div class="panel-body">
+        <dl class="dl-grid">
+          <dt>なくした物</dt><dd style="white-space:pre-wrap">{{ inq.description }}</dd>
+          <dt>カテゴリ</dt><dd>{{ inq.category.name if inq.category else '不明' }}</dd>
+          <dt>なくした日</dt><dd>{{ inq.lost_on|date_w if inq.lost_on else '不明' }}</dd>
+          <dt>場所</dt><dd>{{ inq.lost_place or '不明' }}</dd>
+          <dt>連絡先</dt><dd>{% if inq.contact_purged %}<span class="text-secondary">保持期限を過ぎたため消去済み</span>{% else %}{{ inq.contact or '—' }}{% endif %}</dd>
+        </dl>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2><i class="bi bi-search me-1 text-secondary"></i>保管中の候補</h2></div>
+      <div class="panel-body py-1">
+        {% for score, item, reasons in matches %}
+        <div class="match">
+          <span class="score" title="一致度">{{ score }}</span>
+          <div class="flex-grow-1">
+            <a href="{{ url('/items/%d'|format(item.id)) }}" class="fw-bold">{{ item.title }}</a> {{ m.tag(item) }}
+            <div class="small text-secondary">{{ item.category.name }} ・ {{ item.found_on|date('%m/%d') }} {{ item.found_location.name }} ・ {{ reasons|join('・') }}</div>
+          </div>
+          {% if not inq.matched_item or inq.matched_item.id != item.id %}
+          <form method="post" action="{{ url('/inquiries/%d'|format(inq.id)) }}">{{ m.csrf() }}<input type="hidden" name="matched_item" value="{{ item.id }}"><button class="btn btn-sm btn-outline-primary" type="submit">これと紐付け</button></form>
+          {% else %}<span class="small text-success fw-bold">紐付け済み</span>{% endif %}
+        </div>
+        {% else %}
+        <div class="empty">{% if inq.status == 'closed' %}完了済みのため候補は表示していません。{% else %}一致しそうな物品は今のところありません。新しく登録されたら物品の画面に「関連しそうな問い合わせ」として表示されます。{% endif %}</div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <form class="panel" method="post" action="{{ url('/inquiries/%d'|format(inq.id)) }}">
+      {{ m.csrf() }}
+      <div class="panel-head"><h2>対応</h2></div>
+      <div class="panel-body">
+        {% if inq.matched_item %}
+        <p class="mb-2">紐付けた物品: <a href="{{ url('/items/%d'|format(inq.matched_item.id)) }}">{{ m.tag(inq.matched_item) }} {{ inq.matched_item.title }}</a></p>
+        {% if inq.matched_item.status in C.OPEN_STATUSES %}<a class="btn btn-success btn-sm mb-3" href="{{ url('/items/%d/return'|format(inq.matched_item.id)) }}">この物品の返却を登録</a>{% endif %}
+        <input type="hidden" name="matched_item" value="{{ inq.matched_item.id }}">
+        {% endif %}
+        <label class="form-label" for="status">状態</label>
+        <select class="form-select mb-3" id="status" name="status">
+          {% for k, s in C.INQUIRY_STATUS.items() %}<option value="{{ k }}" {% if inq.status == k %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+        </select>
+        <label class="form-label" for="staff_note">対応メモ</label>
+        <textarea class="form-control mb-3" id="staff_note" name="staff_note" rows="4" maxlength="1000" placeholder="例: 10/12 折り返し電話、該当なしと伝えた">{{ inq.staff_note or '' }}</textarea>
+        <button class="btn btn-primary w-100" type="submit">保存</button>
+        {% if inq.handled_by %}<p class="small text-secondary mt-2 mb-0">最終対応: {{ inq.handled_by.name }}（{{ inq.updated_at|dt }}）</p>{% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

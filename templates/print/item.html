@@ -1,0 +1,44 @@
+{% extends "print/base.html" %}
+{% block title %}管理票 {{ item.control_no }}{% endblock %}
+{% block style %}
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; border-bottom: 2px solid var(--ink); padding-bottom: 4mm; margin-bottom: 5mm; }
+.big-no { font-size: 22pt; font-weight: 700; background: var(--tag); padding: 1mm 4mm; border: 1px solid #c9b47a; display: inline-block; }
+.qr { width: 30mm; height: 30mm; }
+.qr img { width: 100%; height: 100%; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 5mm; }
+.box { border: 1px solid var(--line); padding: 3mm; min-height: 22mm; }
+.box h2 { font-size: 10pt; margin: 0 0 2mm; }
+{% endblock %}
+{% block content %}
+<div class="sheet">
+  <div class="head">
+    <div>
+      <div class="muted small">{{ config.print_header_text or config.facility_name }}</div>
+      <h1>拾得物 管理票</h1>
+      <span class="big-no num">{{ item.control_no }}</span>
+    </div>
+    {% if config.enable_qr %}<div class="qr"><img src="{{ url('/qr/item/%d.svg'|format(item.id)) }}" alt="QRコード"></div>{% endif %}
+  </div>
+  <table class="grid">
+    <tr><th style="width:32mm">品名</th><td colspan="3"><strong style="font-size:13pt">{{ item.title }}</strong>{% if item.is_valuable %}　【貴重品】{% endif %}</td></tr>
+    <tr><th>カテゴリ</th><td>{{ item.category.name }}</td><th style="width:28mm">現金</th><td class="num">{{ item.cash_amount|yen if item.cash_amount is not none else '—' }}</td></tr>
+    <tr><th>特徴</th><td colspan="3" style="white-space:pre-wrap;height:22mm">{{ item.description or '' }}</td></tr>
+    <tr><th>発見日時</th><td>{{ item.found_on|date_w }} {{ item.found_time or '' }}</td><th>拾った人</th><td>{{ C.FINDER_TYPES.get(item.finder_type) }}</td></tr>
+    <tr><th>発見場所</th><td>{{ item.found_location.name }}{% if item.found_location_detail %}（{{ item.found_location_detail }}）{% endif %}</td><th>権利</th><td>{{ C.FINDER_RIGHTS.get(item.finder_rights) }}</td></tr>
+    <tr><th>保管場所</th><td>{{ item.storage_location.name }}</td><th>状態</th><td>{{ C.STATUS[item.status].label }}</td></tr>
+    <tr><th>警察提出期限</th><td class="num">{{ item.dl.police_deadline|date_w if item.dl.police_deadline else '—' }}</td><th>保管期限</th><td class="num">{{ item.dl.retention_until|date_w if item.dl.retention_until else '—' }}</td></tr>
+    <tr><th>登録</th><td colspan="3">{{ item.created_at|dt }}　{{ item.created_by.name if item.created_by else '' }}</td></tr>
+  </table>
+  <div class="cols">
+    <div class="box"><h2>保管場所の移動</h2>
+      {% for mv in movement_logs %}<div class="small">{{ mv.moved_at|dt('%m/%d %H:%M') }} {{ mv.from_location.name if mv.from_location else '' }}→{{ mv.to_location.name }}</div>{% endfor %}
+    </div>
+    <div class="box"><h2>対応メモ</h2><div class="small" style="white-space:pre-wrap">{{ item.note_internal or '' }}</div></div>
+  </div>
+  <table class="grid" style="margin-top:6mm">
+    <tr><th style="width:32mm">処理</th><th>日付</th><th>担当</th><th>確認</th></tr>
+    <tr><td>返却 ／ 警察提出 ／ 廃棄</td><td style="height:12mm"></td><td></td><td></td></tr>
+  </table>
+  <p class="small muted" style="margin-top:4mm">印刷日時 {{ today|date }} ・ LostItemBoard</p>
+</div>
+{% endblock %}

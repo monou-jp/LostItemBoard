@@ -1,0 +1,46 @@
+{% import "macros.html" as m with context %}<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}印刷{% endblock %}</title>
+<link rel="stylesheet" href="{{ static('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+<style>
+  :root { --ink: #1f2a30; --line: #9aa6ab; --tag: #ecdcae; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "BIZ UDPGothic", "BIZ UDPゴシック", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif; color: var(--ink); background: #e9eceb; font-size: 10.5pt; line-height: 1.55; }
+  .num { font-family: "BIZ UDGothic", "BIZ UDゴシック", Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .toolbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .6rem 1rem; background: #22313a; color: #fff; font-size: 14px; }
+  .toolbar button, .toolbar a, .toolbar select { font: inherit; font-size: 14px; padding: .35rem .8rem; border-radius: 4px; border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; text-decoration: none; cursor: pointer; }
+  .toolbar button.primary { background: #0f6e6a; border-color: #0f6e6a; font-weight: 700; }
+  .toolbar select { background: #22313a; }
+  .toolbar .hint { opacity: .8; font-size: 12px; margin-left: auto; }
+  .sheet { background: #fff; margin: 1rem auto; padding: 14mm; width: 210mm; min-height: 297mm; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .sheet.landscape { width: 297mm; min-height: 210mm; padding: 10mm 12mm; }
+  h1 { font-size: 16pt; margin: 0 0 4mm; }
+  table.grid { width: 100%; border-collapse: collapse; }
+  table.grid th, table.grid td { border: 1px solid var(--line); padding: 1.6mm 2mm; vertical-align: top; text-align: left; }
+  table.grid th { background: #f1f4f3; font-weight: 700; white-space: nowrap; }
+  .muted { color: #5b6a71; }
+  .small { font-size: 8.5pt; }
+  .sign { display: inline-block; min-width: 45mm; border-bottom: 1px solid var(--ink); }
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none !important; }
+    .sheet { margin: 0; box-shadow: none; width: auto; min-height: auto; padding: 0; }
+    .sheet + .sheet { page-break-before: always; }
+  }
+  {% block style %}{% endblock %}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="primary" type="button" data-print><i class="bi bi-printer"></i> 印刷する</button>
+  {% block tools %}{% endblock %}
+  <a href="{{ url('/') }}" data-back>戻る</a>
+  <span class="hint">{% block hint %}ブラウザの印刷設定で「余白: なし / 既定」「背景のグラフィック: オン」を選んでください。{% endblock %}</span>
+</div>
+{% block content %}{% endblock %}
+<script src="{{ static('js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{% if settings.demo_mode %}
+<div class="lib-demo-bar" role="note">
+  <span class="pill">デモ環境</span>
+  <span>{{ 'レンタルサーバーのCGIで動作中' if is_cgi else 'WSGIサーバーで動作中' }}。自由に操作できます（写真のアップロード・バックアップは無効）。</span>
+  {% if demo_next_reset %}<span>次回データリセット {{ demo_next_reset.strftime('%H:%M') }}</span>{% endif %}
+  <a href="{{ settings.demo_info_url }}" target="_blank" rel="noopener">製品情報</a>
+</div>
+{% endif %}
